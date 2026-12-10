@@ -74,13 +74,13 @@ jobs:
           chmod +x gradlew
 
       - name: Run unit tests and assemble debug APK
-        run: ./gradlew testDebugUnitTest assembleDebug --stacktrace --no-daemon
+        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace --no-daemon
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: essentials-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: essentials-release-apk
+          path: app/build/outputs/apk/release/*.apk
           retention-days: 7
           if-no-files-found: warn

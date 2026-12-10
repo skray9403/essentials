@@ -290,8 +290,6 @@ class MainActivity : AppCompatActivity() {
         HapticUtil.initialize(this)
         // initialize permission registry
         initPermissionRegistry()
-        // Initialize viewModel state early for correct initial composition
-        viewModel.check(this)
         AppTour.init(viewModel.settingsRepository)
         setContent {
             val isPitchBlackThemeEnabled by viewModel.isPitchBlackThemeEnabled
@@ -802,11 +800,7 @@ class MainActivity : AppCompatActivity() {
                                 modifier =
                                     Modifier
                                         .fillMaxSize()
-                                        .progressiveBlur(
-                                            blurRadius = if (isBlurEnabled) 40f else 0f,
-                                            height = statusBarHeightPx * 1.15f,
-                                            direction = BlurDirection.TOP,
-                                        ),
+                                        ,
                             ) {
                                 val currentTab =
                                     remember(tabs, pagerState.currentPage) {
@@ -1411,7 +1405,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
 
-                        com.sameerasw.essentials.ui.components.SeasonalEffectsOverlay(Modifier.fillMaxSize())
+                        // SeasonalEffectsOverlay removed for 0% idle CPU
 
                         androidx.compose.animation.AnimatedVisibility(
                             visible = false,
