@@ -3177,7 +3177,7 @@ object FeatureRegistry {
                 showToggle = false,
                 searchableSettings =
                     buildList {
-                        if (DeviceUtils.isGoogleDevice()) {
+                        if (runCatching { DeviceUtils.isGoogleDevice() }.getOrDefault(false)) {
                             add(
                                 SearchSetting(
                                     R.string.feat_screenshot_share_cleanup_title,
