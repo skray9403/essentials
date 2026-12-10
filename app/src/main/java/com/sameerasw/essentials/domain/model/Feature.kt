@@ -37,7 +37,7 @@ abstract class Feature(
     @StringRes val category: Int,
     @StringRes val description: Int,
     open val permissionKeys: List<String> = emptyList(),
-    val searchableSettings: List<SearchSetting> = emptyList(),
+    searchableSettings: List<SearchSetting> = emptyList(),
     val showToggle: Boolean = true,
     val hasMoreSettings: Boolean = true,
     val isBeta: Boolean = false,
@@ -53,6 +53,8 @@ abstract class Feature(
     @StringRes val creditsLabel: Int? = null,
     @StringRes val howToUse: Int? = null,
 ) {
+    val searchableSettings: List<SearchSetting> = searchableSettings.distinctBy { it.targetSettingHighlightKey }
+
     val requiresAuth: Boolean = category == com.sameerasw.essentials.R.string.cat_protection
 
     abstract fun isEnabled(viewModel: MainViewModel): Boolean
