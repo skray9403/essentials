@@ -131,6 +131,7 @@ fun LiteEssentialsShell(
                 ) {
                     LiteDestination.entries.forEach { dest ->
                         WideNavigationRailItem(
+                            railExpanded = false,
                             selected = selectedDest == dest,
                             onClick = { selectedDest = dest },
                             icon = { Icon(dest.icon, contentDescription = dest.label) },
