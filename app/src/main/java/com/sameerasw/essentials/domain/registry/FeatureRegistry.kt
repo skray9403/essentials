@@ -37,6 +37,9 @@ import com.sameerasw.essentials.utils.ShellUtils
 import com.sameerasw.essentials.viewmodels.MainViewModel
 
 object FeatureRegistry {
+    private fun isRootModeActive(): Boolean =
+        runCatching { ShellUtils.isRootEnabled(EssentialsApp.context) }.getOrDefault(false)
+
     fun getFilteredFeatures(
         context: Context,
         includeUnsupported: Boolean,
@@ -1247,7 +1250,7 @@ object FeatureRegistry {
                 description = R.string.feat_maps_power_saving_desc,
                 aboutDescription = R.string.about_desc_maps_power_saving,
                 permissionKeys =
-                    if (ShellUtils.isRootEnabled(EssentialsApp.context)) {
+                    if (isRootModeActive()) {
                         listOf(
                             "ROOT",
                             "NOTIFICATION_LISTENER",
@@ -1915,7 +1918,7 @@ object FeatureRegistry {
                 description = R.string.feat_button_remap_desc,
                 aboutDescription = R.string.about_desc_button_remap,
                 permissionKeys =
-                    if (ShellUtils.isRootEnabled(EssentialsApp.context)) {
+                    if (isRootModeActive()) {
                         listOf(
                             "ACCESSIBILITY",
                             "ROOT",
@@ -2251,7 +2254,7 @@ object FeatureRegistry {
             ) {
                 override val permissionKeys: List<String>
                     get() =
-                        if (ShellUtils.isRootEnabled(EssentialsApp.context)) {
+                        if (isRootModeActive()) {
                             listOf(
                                 "ROOT",
                             )
@@ -2284,7 +2287,7 @@ object FeatureRegistry {
                 hasMoreSettings = true,
             ) {
                 override val permissionKeys: List<String>
-                    get() = listOf(if (ShellUtils.isRootEnabled(EssentialsApp.context)) "ROOT" else "SHIZUKU")
+                    get() = listOf(if (isRootModeActive()) "ROOT" else "SHIZUKU")
 
                 override fun isEnabled(viewModel: MainViewModel) = true
 
@@ -2481,7 +2484,7 @@ object FeatureRegistry {
                 description = R.string.feat_freeze_desc,
                 aboutDescription = R.string.about_desc_freeze,
                 permissionKeys =
-                    if (ShellUtils.isRootEnabled(EssentialsApp.context)) {
+                    if (isRootModeActive()) {
                         listOf(
                             "ROOT",
                             "USAGE_STATS",
@@ -2999,7 +3002,7 @@ object FeatureRegistry {
                 aboutDescription = R.string.about_desc_mono_audio_tile,
                 searchTargetFeatureId = "Quick settings tiles",
                 permissionKeys =
-                    if (ShellUtils.isRootEnabled(EssentialsApp.context)) {
+                    if (isRootModeActive()) {
                         listOf("ROOT")
                     } else {
                         listOf(
