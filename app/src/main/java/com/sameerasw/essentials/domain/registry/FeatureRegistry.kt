@@ -48,7 +48,7 @@ object FeatureRegistry {
         fun isVisible(feature: Feature): Boolean {
             supportCache[feature.id]?.let { return it }
 
-            val supported = includeUnsupported || feature.isDeviceSupported(context)
+            val supported = LiteFeaturePolicy.isAllowed(feature) && (includeUnsupported || feature.isDeviceSupported(context))
             val visible =
                 supported &&
                     (includeLegacy || !feature.isLegacy) &&

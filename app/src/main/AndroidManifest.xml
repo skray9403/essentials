@@ -18,12 +18,9 @@
 
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-
-    <uses-permission android:name="android.permission.BIND_ACCESSIBILITY_SERVICE" />
-    <uses-permission android:name="android.permission.VIBRATE" />
+<uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
@@ -726,76 +723,7 @@
             android:exported="false"
             android:label="@string/feat_wallpaper_staging_title"
             android:theme="@style/Theme.Essentials" />
-
-        <service
-            android:name=".services.tiles.ScreenOffAccessibilityService"
-            android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_service_config" />
-        </service>
-
-        <service
-            android:name=".services.AccessibilityShortcutService1"
-            android:exported="true"
-            android:icon="@drawable/rounded_circle_24"
-            android:label="@string/accessibility_shortcut_service_1_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_shortcut_service_config" />
-        </service>
-
-        <service
-            android:name=".services.AccessibilityShortcutService2"
-            android:exported="true"
-            android:icon="@drawable/rounded_pentagon_24"
-            android:label="@string/accessibility_shortcut_service_2_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_shortcut_service_config" />
-        </service>
-
-        <service
-            android:name=".services.AccessibilityShortcutService3"
-            android:exported="true"
-            android:icon="@drawable/rounded_square_24"
-            android:label="@string/accessibility_shortcut_service_3_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/accessibility_shortcut_service_config" />
-        </service>
-
-        <service
-            android:name=".services.SplitScreenShortcutService"
-            android:exported="true"
-            android:icon="@drawable/rounded_splitscreen_24"
-            android:label="@string/split_screen_shortcut_service_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/split_screen_shortcut_service_config" />
-        </service>
-
-        <service
+<service
             android:name=".services.NotificationListener"
             android:exported="true"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
@@ -845,18 +773,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/pixel_searchbar_widget_info" />
         </receiver>
-
-        <service
-            android:name=".services.widgets.WidgetScraperService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:permission="android.permission.BIND_APPWIDGET">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="widgetScraper" />
-        </service>
-
-        <!-- Voice Interaction & System Digital Assistant Service -->
+<!-- Voice Interaction & System Digital Assistant Service -->
         <service
             android:name=".services.EssentialsVoiceInteractionService"
             android:exported="true"
@@ -887,20 +804,7 @@
                 android:name="android.speech"
                 android:resource="@xml/recognition_service" />
         </service>
-
-        <receiver
-            android:name=".services.ScreenOffWidgetProvider"
-            android:exported="false"
-            android:label="@string/screen_off_widget_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/screen_off_widget_info" />
-        </receiver>
-
-        <activity
+<activity
             android:name=".ui.activities.BatteriesWidgetConfigureActivity"
             android:excludeFromRecents="true"
             android:exported="true"
@@ -911,20 +815,7 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ui.activities.ScreenOffWidgetConfigureActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Essentials.Translucent">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
-        <receiver
+<receiver
             android:name=".services.widgets.BatteriesWidgetReceiver"
             android:exported="true"
             android:label="@string/batteries_widget_label">
@@ -993,21 +884,7 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
-
-        <receiver
-            android:name=".services.widgets.StackWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_stack_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_stack_info" />
-        </receiver>
-
-        <receiver
+<receiver
             android:name=".services.receivers.QsTileActionRouter"
             android:exported="false">
             <intent-filter>
@@ -1100,22 +977,7 @@
                 android:name="android.service.quicksettings.TILE_CATEGORY"
                 android:value="android.service.quicksettings.CATEGORY_ACCESSIBILITY" />
         </service>
-
-        <service
-            android:name=".services.tiles.AccessibilityTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_accessibility_new_24"
-            android:label="@string/tile_accessibility"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_PRIVACY" />
-        </service>
-
-        <service
+<service
             android:name=".services.tiles.PrivateNotificationsTileService"
             android:exported="true"
             android:icon="@drawable/rounded_notifications_off_24"
@@ -1156,22 +1018,7 @@
                 android:name="android.service.quicksettings.TILE_CATEGORY"
                 android:value="android.service.quicksettings.CATEGORY_DISPLAY" />
         </service>
-
-        <service
-            android:name=".services.tiles.NotificationLightingTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_blur_linear_24"
-            android:label="@string/tile_notification_lighting"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
-        </service>
-
-        <service
+<service
             android:name=".services.tiles.DynamicNightLightTileService"
             android:exported="true"
             android:icon="@drawable/rounded_nightlight_24"
@@ -1184,86 +1031,7 @@
                 android:name="android.service.quicksettings.TILE_CATEGORY"
                 android:value="android.service.quicksettings.CATEGORY_DISPLAY" />
         </service>
-        <service
-            android:name=".services.tiles.DuoTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_motion_play_24"
-            android:label="@string/duo_title"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_DISPLAY" />
-        </service>
-        <service
-            android:name=".services.tiles.IslandTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_upcoming_24"
-            android:label="@string/island_title"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_DISPLAY" />
-        </service>
-        <service
-            android:name=".services.tiles.SmartPixelsTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_grain_24"
-            android:label="@string/feat_smart_pixels_title"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_DISPLAY" />
-        </service>
-        <service
-            android:name=".services.tiles.EssentialsOnDisplayTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_live_tv_24"
-            android:label="@string/tile_essentials_on_display"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_DISPLAY" />
-        </service>
-        <service
-            android:name=".services.tiles.ScreenLockedSecurityTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_security_24"
-            android:label="@string/tile_locked_security"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_PRIVACY" />
-        </service>
-        <service
-            android:name=".services.tiles.AppLockTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_shield_lock_24"
-            android:label="@string/tile_app_lock"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_PRIVACY" />
-        </service>
-
-        <service
+<service
             android:name=".services.NotificationLightingService"
             android:exported="false"
             android:foregroundServiceType="specialUse" />

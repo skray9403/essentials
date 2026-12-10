@@ -16,6 +16,7 @@ on:
       - '.github/workflows/ci.yml'
   push:
     branches:
+      - main
       - develop
     paths:
       - 'app/**'

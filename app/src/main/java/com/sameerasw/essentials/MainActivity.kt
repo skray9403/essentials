@@ -840,7 +840,7 @@ class MainActivity : AppCompatActivity() {
                                     if (isSearchActive) closeSearch()
                                 }
 
-                                SharedTransitionLayout(
+                                if (!barAtHome) SharedTransitionLayout(
                                     modifier =
                                         Modifier
                                             .align(Alignment.BottomCenter)
@@ -1263,46 +1263,13 @@ class MainActivity : AppCompatActivity() {
                                         entryProvider =
                                             entryProvider<AppRoute> {
                                                 entry<AppRoute.Home>(metadata = mapOf(ROUTE_METADATA_KEY to AppRoute.Home)) {
-                                                    UnderlayBlur(route = AppRoute.Home, backStack = backStack, lastNavWasPop = navViewModel.lastNavWasPop) {
-                                                        androidx.compose.runtime.CompositionLocalProvider(
-                                                            androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides this@MainActivity,
-                                                        ) {
-                                                            HorizontalPager(
-                                                                state = pagerState,
-                                                                modifier =
-                                                                    Modifier
-                                                                        .fillMaxSize()
-                                                                        .scale(1f - (backProgress.value * 0.05f))
-                                                                        .alpha(1f - (backProgress.value * 0.3f))
-                                                                        .graphicsLayer {
-                                                                            val p = tabSwitchProgress.value
-                                                                            alpha = p.coerceIn(0f, 1f)
-                                                                            translationX = (1f - p) * tabSwitchDirection * 48.dp.toPx()
-                                                                            val sc = 0.96f + 0.04f * p
-                                                                            scaleX = sc
-                                                                            scaleY = sc
-                                                                        }
-                                                                        .scrollMotionBlur(pagerState, enabled = isMotionBlurEnabled),
-                                                                userScrollEnabled = isSwipeTabsEnabled && !isSearchActive && isAtHome,
-                                                                key = { currentTabs.getOrNull(it)?.name ?: "page_$it" },
-                                                            ) { targetPage ->
-                                                                val statusBarHeight =
-                                                                    WindowInsets.statusBars
-                                                                        .asPaddingValues()
-                                                                        .calculateTopPadding()
-                                                                val topContentPadding = statusBarHeight
-                                                                val bottomToolbarPadding = 150.dp
-                                                                val contentPadding =
-                                                                    PaddingValues(
-                                                                        top = topContentPadding,
-                                                                        bottom = bottomToolbarPadding,
-                                                                        start = 16.dp,
-                                                                        end = 16.dp,
-                                                                    )
-
-                                                                currentTabs.getOrNull(targetPage)?.let { tabContent(it, contentPadding) }
-                                                            }
-                                                        }
+                                                    androidx.compose.runtime.CompositionLocalProvider(
+                                                        androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides this@MainActivity,
+                                                    ) {
+                                                        com.sameerasw.essentials.ui.lite.LiteEssentialsShell(
+                                                            viewModel = viewModel,
+                                                            onNavigate = { route -> navViewModel.navigate(route) },
+                                                        )
                                                     }
                                                 }
                                                 entry<AppRoute.TabPage>(metadata = { mapOf(ROUTE_METADATA_KEY to it) }) { route ->
@@ -1447,7 +1414,7 @@ class MainActivity : AppCompatActivity() {
                         com.sameerasw.essentials.ui.components.SeasonalEffectsOverlay(Modifier.fillMaxSize())
 
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = !isOnboardingCompleted || isWhatsNewVisible,
+                            visible = false,
                             enter = fadeIn() + slideInVertically { it },
                             exit = fadeOut() + slideOutVertically { it },
                         ) {
