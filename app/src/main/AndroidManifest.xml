@@ -1180,7 +1180,27 @@
                 android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
         </service>
 
-        <service
+                <service
+            android:name=".services.tiles.MobileDataNetworkTileService"
+            android:exported="true"
+            android:icon="@drawable/rounded_mobiledata_arrows_24"
+            android:label="@string/tile_mobile_data_5g"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+            <meta-data
+                android:name="android.service.quicksettings.ACTION_QS_TILE_PREFERENCES"
+                android:value="com.sameerasw.essentials.ui.activities.QSPreferencesActivity" />
+            <meta-data
+                android:name="android.service.quicksettings.TILE_CATEGORY"
+                android:value="android.service.quicksettings.CATEGORY_CONNECTIVITY" />
+        </service>
+
+<service
             android:name=".services.tiles.DataSimTileService"
             android:exported="true"
             android:icon="@drawable/rounded_sim_card_24"

@@ -108,6 +108,19 @@ class QSPreferencesActivity : ComponentActivity() {
                 return
             }
 
+            if (componentName.className == com.sameerasw.essentials.services.tiles.MobileDataNetworkTileService::class.java.name) {
+                val appContext = applicationContext
+                Thread {
+                    val updated = com.sameerasw.essentials.services.tiles.MobileDataNetworkController.toggle4g5g(appContext)
+                    val label = if (updated.is5gEnabled) "Switched to 5G" else "Switched to 4G LTE"
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        android.widget.Toast.makeText(appContext, label, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }.start()
+                finish()
+                return
+            }
+
             if (componentName.className == com.sameerasw.essentials.services.tiles.DataSimTileService::class.java.name) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     openSystemSettings(Settings.ACTION_MANAGE_ALL_SIM_PROFILES_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)

@@ -22,6 +22,7 @@ import com.sameerasw.essentials.services.tiles.CaffeinateTileService
 import com.sameerasw.essentials.services.tiles.ChargeQuickTileService
 import com.sameerasw.essentials.services.tiles.ColorPickerTileService
 import com.sameerasw.essentials.services.tiles.DataSimTileService
+import com.sameerasw.essentials.services.tiles.MobileDataNetworkTileService
 import com.sameerasw.essentials.services.tiles.DefaultLauncherTileService
 import com.sameerasw.essentials.services.tiles.DeveloperOptionsTileService
 import com.sameerasw.essentials.services.tiles.DuoTileService
@@ -263,6 +264,14 @@ object QSTileRegistry {
                 listOf("WRITE_SETTINGS"),
                 R.string.about_desc_haptics,
                 R.string.cat_utils,
+            ),
+            QSTileInfo(
+                R.string.tile_mobile_data_5g,
+                R.drawable.rounded_mobiledata_arrows_24,
+                MobileDataNetworkTileService::class.java,
+                if (ShellUtils.isRootEnabled(context)) listOf("ROOT") else listOf("SHIZUKU"),
+                R.string.about_desc_mobile_data_5g,
+                R.string.cat_connectivity,
             ),
             QSTileInfo(
                 R.string.tile_data_sim,
