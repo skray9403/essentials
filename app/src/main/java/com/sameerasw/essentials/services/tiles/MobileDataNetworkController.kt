@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.provider.Settings
 import android.service.quicksettings.TileService
+import android.telephony.SubscriptionManager
 import androidx.core.content.edit
 import com.sameerasw.essentials.utils.ShellUtils
 
@@ -44,12 +45,31 @@ object MobileDataNetworkController {
         val mask: Long,
     )
 
-    fun isDataEnabled(context: Context): Boolean =
-        try {
-            Settings.Global.getInt(context.contentResolver, "mobile_data", 1) == 1
+    fun isDataEnabled(context: Context): Boolean {
+        val cr = context.contentResolver
+        val defaultSubId =
+            try {
+                SubscriptionManager.getDefaultDataSubscriptionId()
+            } catch (_: Exception) {
+                SubscriptionManager.INVALID_SUBSCRIPTION_ID
+            }
+        if (defaultSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            val subVal =
+                try {
+                    Settings.Global.getInt(cr, "mobile_data$defaultSubId")
+                } catch (_: Settings.SettingNotFoundException) {
+                    -1
+                } catch (_: Exception) {
+                    -1
+                }
+            if (subVal == 0 || subVal == 1) return subVal == 1
+        }
+        return try {
+            Settings.Global.getInt(cr, "mobile_data", 1) == 1
         } catch (_: Exception) {
             true
         }
+    }
 
     fun read(context: Context): State {
         val dataOn = isDataEnabled(context)
