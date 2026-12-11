@@ -752,8 +752,6 @@ fun AppGridItem(
                 .fillMaxWidth()
                 .graphicsLayer {
                     alpha = dimAlpha.value
-                    val radius = blurRadius.value.toPx()
-                    renderEffect = if (radius > 0f) BlurEffect(radius, radius, TileMode.Clamp) else null
                     shape = RectangleShape
                     clip = true
                 }

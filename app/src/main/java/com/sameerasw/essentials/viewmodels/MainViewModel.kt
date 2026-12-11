@@ -658,7 +658,7 @@ class MainViewModel : ViewModel() {
     val isForceFlashlightControls = mutableStateOf(false)
     val isShowLegacyFeatures = mutableStateOf(true)
     val isSecureSensitiveTilesEnabled = mutableStateOf(true)
-    val isBlurEnabled = mutableStateOf(true)
+    val isBlurEnabled = mutableStateOf(false)
     val isBlurSettingEnabled = mutableStateOf(true)
     val isRippleEnabled = mutableStateOf(true)
     val isRippleSettingEnabled = mutableStateOf(true)
@@ -3842,7 +3842,7 @@ class MainViewModel : ViewModel() {
         val isPowerSave = DeviceUtils.isPowerSaveMode(context)
 
         isBlurSettingEnabled.value = useBlurSetting
-        isBlurEnabled.value = useBlurSetting && !isProblematic && !isPowerSave
+        isBlurEnabled.value = false
     }
 
     private fun updateRippleState(context: Context) {

@@ -572,8 +572,7 @@ fun QSTileCard(
         Row(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .blur(blurRadius),
+                    .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

@@ -190,7 +190,6 @@ fun FeatureCard(
         modifier =
             modifier
                 .alpha(alpha)
-                .blur(blurRadius)
                 .then(if (whatsNewId != null) Modifier.whatsNewFeature(whatsNewId) else Modifier),
         leadingContent =
             if (iconPainter != null || iconRes != null) {

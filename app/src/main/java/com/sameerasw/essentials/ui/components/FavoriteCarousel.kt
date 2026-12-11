@@ -223,7 +223,6 @@ private fun FavoriteTile(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .blur(blurRadius)
                     .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

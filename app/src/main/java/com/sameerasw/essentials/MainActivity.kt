@@ -1222,22 +1222,7 @@ class MainActivity : AppCompatActivity() {
                                         backStack = backStack,
                                         modifier =
                                             Modifier
-                                                .fillMaxSize()
-                                                .liquidRipple(
-                                                    trigger = AppRipple.trigger,
-                                                    origin = AppRipple.origin,
-                                                    enabled = viewModel.isRippleEnabled.value,
-                                                    durationMillis = 2800,
-                                                    amplitudeDp = 34f,
-                                                    frequency = 12f,
-                                                    decay = 4.5f,
-                                                    speedDp = 1400f,
-                                                )
-                                                .progressiveBlur(
-                                                    blurRadius = if (isBlurEnabled) 40f else 0f,
-                                                    height = bottomBlurHeightPx,
-                                                    direction = BlurDirection.BOTTOM,
-                                                ),
+                                                .fillMaxSize(),
                                         onBack = { navViewModel.pop() },
                                         sceneStrategies = listOf(paneStrategy),
                                         entryDecorators =

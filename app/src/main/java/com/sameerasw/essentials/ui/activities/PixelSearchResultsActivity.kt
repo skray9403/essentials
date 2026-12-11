@@ -174,7 +174,7 @@ class PixelSearchResultsActivity : ComponentActivity() {
         val dimAmount = if (isSystemDark) 0.2f else 0.08f
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            // Blur disabled in Essentials Lite
             window.attributes.blurBehindRadius = 60
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window.setDimAmount(dimAmount)
