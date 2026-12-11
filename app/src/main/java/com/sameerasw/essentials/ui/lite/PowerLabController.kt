@@ -199,6 +199,27 @@ object PowerLabController {
         return true
     }
 
+    fun isStrictMeteredEnabled(context: Context): Boolean {
+        if (!ShellUtils.hasPermission(context)) return false
+        val out = ShellUtils.runCommandWithOutput(
+            context,
+            "cmd netpolicy get restrict-background",
+            "Metered 4G",
+            notifyOnError = false,
+        ).orEmpty()
+        return out.contains("enabled", ignoreCase = true)
+    }
+
+    fun setStrictMeteredEnabled(context: Context, enabled: Boolean): Boolean {
+        if (!ShellUtils.hasPermission(context)) return false
+        ShellUtils.runCommand(
+            context,
+            "cmd netpolicy set restrict-background ${if (enabled) "true" else "false"}",
+            "Metered 4G",
+        )
+        return true
+    }
+
     // --- App Freezer + VPN-Free Network Limiter + AppOps Auditor + Per-App Locale ---
 
     fun loadManagedApps(context: Context): List<ManagedAppEntry> {

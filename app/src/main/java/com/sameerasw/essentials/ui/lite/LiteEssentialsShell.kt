@@ -94,7 +94,7 @@ private enum class LiteDestination(
     val icon: ImageVector,
 ) {
     TWEAKS("Tweaks", "Essentials", Icons.Rounded.Tune),
-    OPTIMIZER("Optimize", "App optimizer", Icons.Rounded.Bolt),
+    OPTIMIZER("Optimize", "Optimize", Icons.Rounded.Bolt),
     TILES("Tiles", "Tiles & tools", Icons.Rounded.GridView),
     SETTINGS("Settings", "Settings", Icons.Rounded.Settings),
 }

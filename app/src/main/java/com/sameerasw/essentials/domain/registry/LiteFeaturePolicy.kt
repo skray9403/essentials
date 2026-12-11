@@ -10,8 +10,9 @@ import com.sameerasw.essentials.ui.features.display.ISLAND_PLACEMENT_FEATURE_ID
 import com.sameerasw.essentials.ui.features.display.ISLAND_VISUALS_FEATURE_ID
 
 /**
- * Enforces the Tier 1 + Tier 2 zero-stutter scope for Essentials Lite.
- * Excludes all AccessibilityService and persistent overlay features.
+ * Enforces the clean, zero-duplication scope for Essentials Lite.
+ * Prunes heavy accessibility overlays, deleted legacy modules, and options
+ * already unified inside Optimize -> Lab or Quick settings manager.
  */
 object LiteFeaturePolicy {
     enum class HubSection {
@@ -22,10 +23,9 @@ object LiteFeaturePolicy {
 
     enum class TweakFilter(val label: String) {
         ALL("All"),
-        SYSTEM("System"),
         DISPLAY("Display"),
         NETWORK("Network"),
-        POWER("Power"),
+        SYSTEM("System"),
     }
 
     private val EXCLUDED_IDS: Set<String> =
@@ -62,7 +62,7 @@ object LiteFeaturePolicy {
             // Group headers that only existed to wrap excluded features
             "Widgets",
             "Security",
-            // Hard-deleted modules (user requested)
+            // Hard-deleted legacy modules
             "Automations",
             "Modes",
             "Watch",
@@ -71,6 +71,8 @@ object LiteFeaturePolicy {
             "Watch Controls",
             "Watchface",
             "Complications",
+            "Notification Sync",
+            "Call Sync",
             "Watch eSIM Installer",
             "Sync sound mode",
             "Sync location reached status",
@@ -84,17 +86,17 @@ object LiteFeaturePolicy {
             "Hilight live progress",
             "App updates",
             "Battery notification tile",
-        )
-
-    private val EXCLUDED_PERMISSIONS: Set<String> =
-        setOf(
-            "ACCESSIBILITY",
-            "DRAW_OVERLAYS",
-        )
-
-    private val TILE_IDS: Set<String> =
-        setOf(
-            "Quick settings tiles",
+            // Redundant options superseded by Optimize -> Lab or unused on stock Pixel
+            "Screen refresh rate",
+            "Wireless display certification",
+            "Power and Battery",
+            "Standby apps",
+            "Freeze",
+            "App Ops",
+            "Caffeinate",
+            "Activity launcher",
+            "Snooze system notifications",
+            // Individual tile rows duplicated by Quick settings manager
             "Sound mode tile",
             "UI Blur tile",
             "AOD tile",
@@ -106,37 +108,25 @@ object LiteFeaturePolicy {
             "Charge optimization tile",
         )
 
+    private val EXCLUDED_PERMISSIONS: Set<String> =
+        setOf(
+            "ACCESSIBILITY",
+            "DRAW_OVERLAYS",
+        )
+
+    private val TILE_IDS: Set<String> =
+        setOf(
+            "Quick settings tiles",
+        )
+
     private val TOOL_IDS: Set<String> =
         setOf(
-            "Watermark",
             "Daily Wallpaper",
             "LiveWallpaper",
-            "Caffeinate",
-            "Location reached",
-            "Freeze",
-            "App Ops",
-            "App updates",
-            "Activity launcher",
             "Link actions",
             "Flashlight",
-            "System Keyboard",
-            "Watch",
-            "Calendar Sync",
-            "Lock from Watch",
-            "Watch Controls",
-            "Watchface",
-            "Complications",
-            "Watch eSIM Installer",
-            "Sync sound mode",
-            "Sync location reached status",
-            "Batteries",
-            "L",
             "Flashlight pulse",
             "Call vibrations",
-            "Hilight",
-            "Hilight notifications",
-            "Hilight live progress",
-            "Snooze system notifications",
             "Maps power saving mode",
         )
 
@@ -166,7 +156,7 @@ object LiteFeaturePolicy {
     fun sectionFor(feature: Feature): HubSection =
         when {
             feature.id in TILE_IDS -> HubSection.TILES
-            feature.id in TOOL_IDS || feature.parentFeatureId == "Watch" -> HubSection.TOOLS
+            feature.id in TOOL_IDS -> HubSection.TOOLS
             else -> HubSection.TWEAKS
         }
 
@@ -174,7 +164,6 @@ object LiteFeaturePolicy {
         when (feature.id) {
             "Always on Display",
             "Text and animations",
-            "Screen refresh rate",
             "Lock screen clock",
             "Dynamic night light",
             "Statusbar icons",
@@ -183,37 +172,22 @@ object LiteFeaturePolicy {
 
             "Network download rate limit",
             "Mobile data always on",
-            "Wireless display certification",
             "Stay on weak Wi-Fi",
             "SIM names",
             -> TweakFilter.NETWORK
 
-            "Power and Battery",
-            "Standby apps",
-            "Freeze",
-            "Shut-Up!",
-            "Lockdown mode",
-            -> TweakFilter.POWER
-
             else -> TweakFilter.SYSTEM
         }
 
-    /**
-     * Crisp sentence-case labels following UX Writing & Stop Describing UI rules.
-     */
     fun conciseTitle(featureId: String, fallback: String): String =
         when (featureId) {
             "Statusbar icons" -> "Status bar icons"
             "Text and animations" -> "Scale and animations"
             "Always on Display" -> "Always on display"
-            "Screen refresh rate" -> "Screen refresh rate"
             "Lock screen clock" -> "Lock screen clock"
             "Dynamic night light" -> "Dynamic night light"
-            "Power and Battery" -> "Power saving"
-            "Standby apps" -> "Standby apps"
             "Network download rate limit" -> "Download rate limit"
             "Mobile data always on" -> "Mobile data always on"
-            "Wireless display certification" -> "Wireless display options"
             "Stay on weak Wi-Fi" -> "Stay on weak Wi-Fi"
             "SIM names" -> "SIM labels"
             "Disable safe volume warning" -> "Safe volume warning"
@@ -221,21 +195,9 @@ object LiteFeaturePolicy {
             "Shut-Up!" -> "Shut-up mode"
             "Lockdown mode" -> "Lockdown mode"
             "Quick settings tiles" -> "Quick settings manager"
-            "UI Blur tile" -> "UI blur"
-            "AOD tile" -> "Always on display"
-            "Mono Audio tile" -> "Mono audio"
-            "Adaptive Brightness tile" -> "Adaptive brightness"
-            "Private DNS tile" -> "Private DNS"
-            "USB Debugging tile" -> "USB debugging"
-            "Developer Options tile" -> "Developer options"
-            "Charge optimization tile" -> "Charge optimization"
-            "Sound mode tile" -> "Sound mode"
-            "Location reached" -> "Arrival alert"
-            "L" -> "Live updates"
             "LiveWallpaper" -> "Live wallpaper"
             "Daily Wallpaper" -> "Daily wallpaper"
             "Maps power saving mode" -> "Maps power saving"
-            "System Keyboard" -> "Keyboard"
             else -> fallback.replaceFirstChar { it.uppercase() }
         }
 

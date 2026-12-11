@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.CellTower
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -46,6 +47,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import com.sameerasw.essentials.services.lite.Smart5gBoostService
+import com.sameerasw.essentials.services.lite.Smart5gPrefs
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -111,6 +115,9 @@ fun PowerLabTab(modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
 
     var displayState by remember { mutableStateOf<DisplayPowerState?>(null) }
+    var strictMeteredOn by remember { mutableStateOf(false) }
+    var smart5gConfig by remember { mutableStateOf(Smart5gPrefs.load(context)) }
+    val smart5gStatus by Smart5gBoostService.status.collectAsState()
     var signalState by remember { mutableStateOf<RadioSignalSnapshot?>(null) }
     var apps by remember { mutableStateOf<List<ManagedAppEntry>>(emptyList()) }
     var appMode by rememberSaveable { mutableStateOf(AppManagerMode.FREEZER) }
@@ -126,6 +133,7 @@ fun PowerLabTab(modifier: Modifier = Modifier) {
     fun reloadAll() {
         scope.launch {
             displayState = withContext(Dispatchers.IO) { PowerLabController.readDisplayPowerState(context) }
+            strictMeteredOn = withContext(Dispatchers.IO) { PowerLabController.isStrictMeteredEnabled(context) }
             signalState = withContext(Dispatchers.IO) { PowerLabController.readRadioSignal(context) }
             apps = withContext(Dispatchers.IO) { PowerLabController.loadManagedApps(context) }
             allowedForOp = withContext(Dispatchers.IO) { PowerLabController.queryAllowedForAppOp(context, selectedOp) }
@@ -192,6 +200,225 @@ fun PowerLabTab(modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // 0. Smart 5G Demand Boost & Metered 4G
+        item(key = "smart_5g_metered_card") {
+            val rateText =
+                if (smart5gStatus.rateKbps >= 1024) {
+                    String.format("%.1f MB/s", smart5gStatus.rateKbps / 1024f)
+                } else {
+                    "${smart5gStatus.rateKbps} KB/s"
+                }
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(Icons.Rounded.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column {
+                                Text(
+                                    text = "Smart 5G boost & metered 4G",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.semantics { heading() },
+                                )
+                                Text(
+                                    text =
+                                        if (smart5gStatus.running) {
+                                            "${smart5gStatus.modeLabel} · $rateText · ${smart5gStatus.lastAction}"
+                                        } else {
+                                            "4G by default, boosts to 5G on sustained load"
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = smart5gConfig.enabled || smart5gStatus.running,
+                            onCheckedChange = { enable ->
+                                val updated = smart5gConfig.copy(enabled = enable)
+                                smart5gConfig = updated
+                                Smart5gPrefs.save(context, updated)
+                                if (enable) {
+                                    Smart5gBoostService.start(context)
+                                } else {
+                                    Smart5gBoostService.stop(context)
+                                }
+                            },
+                        )
+                    }
+
+                    // Strict Metered 4G (system-wide Data Saver)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Strict metered mode (Data Saver)", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Blocks background data & reduces media preload like metered Wi-Fi",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = strictMeteredOn,
+                            onCheckedChange = { enable ->
+                                strictMeteredOn = enable
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { PowerLabController.setStrictMeteredEnabled(context, enable) }
+                                }
+                            },
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    // Boost speed threshold
+                    Text("Boost to 5G above", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val speedPresets = listOf(1024 to "1 MB/s", 2048 to "2 MB/s", 3072 to "3 MB/s", 4096 to "4 MB/s")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    ) {
+                        speedPresets.forEachIndexed { idx, (kbps, label) ->
+                            val shapes =
+                                when (idx) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    speedPresets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                }
+                            ToggleButton(
+                                checked = smart5gConfig.boostThresholdKbps == kbps,
+                                onCheckedChange = {
+                                    val updated = smart5gConfig.copy(boostThresholdKbps = kbps)
+                                    smart5gConfig = updated
+                                    Smart5gPrefs.save(context, updated)
+                                    Smart5gBoostService.reload(context)
+                                },
+                                shapes = shapes,
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+
+                    // Hold time & Idle drop time
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Hold before 5G", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                listOf(10, 15, 20, 30).forEach { sec ->
+                                    FilterChip(
+                                        selected = smart5gConfig.boostHoldSec == sec,
+                                        onClick = {
+                                            val updated = smart5gConfig.copy(boostHoldSec = sec)
+                                            smart5gConfig = updated
+                                            Smart5gPrefs.save(context, updated)
+                                            Smart5gBoostService.reload(context)
+                                        },
+                                        label = { Text("${sec}s") },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Return to 4G after idle", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf(60 to "1m", 90 to "1.5m", 180 to "3m", 300 to "5m").forEach { (sec, label) ->
+                                FilterChip(
+                                    selected = smart5gConfig.idleDropSec == sec,
+                                    onClick = {
+                                        val updated = smart5gConfig.copy(idleDropSec = sec)
+                                        smart5gConfig = updated
+                                        Smart5gPrefs.save(context, updated)
+                                        Smart5gBoostService.reload(context)
+                                    },
+                                    label = { Text(label) },
+                                )
+                            }
+                        }
+                    }
+
+                    // Behavior toggles
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Auto-metered when on 4G", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = smart5gConfig.autoMeteredOn4g,
+                            onCheckedChange = { v ->
+                                val updated = smart5gConfig.copy(autoMeteredOn4g = v)
+                                smart5gConfig = updated
+                                Smart5gPrefs.save(context, updated)
+                                Smart5gBoostService.reload(context)
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Drop to 4G on screen off", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = smart5gConfig.dropOnScreenOff,
+                            onCheckedChange = { v ->
+                                val updated = smart5gConfig.copy(dropOnScreenOff = v)
+                                smart5gConfig = updated
+                                Smart5gPrefs.save(context, updated)
+                                Smart5gBoostService.reload(context)
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Drop to 4G on Wi-Fi (0% poll)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = smart5gConfig.dropOnWifi,
+                            onCheckedChange = { v ->
+                                val updated = smart5gConfig.copy(dropOnWifi = v)
+                                smart5gConfig = updated
+                                Smart5gPrefs.save(context, updated)
+                                Smart5gBoostService.reload(context)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
         // 1. Display DPI, Refresh Rate, Timeout & Battery Saver
         item(key = "display_power_card") {
             val st = displayState

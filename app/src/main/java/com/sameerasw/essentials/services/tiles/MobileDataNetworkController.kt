@@ -113,22 +113,32 @@ object MobileDataNetworkController {
         return current.copy(dataEnabled = targetDataOn)
     }
 
-    fun toggle4g5g(context: Context): State {
+    fun set5gEnabled(
+        context: Context,
+        enable5g: Boolean,
+        notifyOnError: Boolean = false,
+    ): State {
         val current = read(context)
-        val target5g = !current.is5gEnabled
         val baseMask = if (current.mask != 0L) current.mask else DEFAULT_4G_MASK
-        val newMask = if (target5g) (baseMask or NR_BIT) else (baseMask and NR_BIT.inv())
-        ShellUtils.runCommandWithOutput(
-            context,
-            "cmd phone set-allowed-network-types-for-users $newMask",
-            "Mobile data",
-            notifyOnError = true,
-        )
+        val newMask = if (enable5g) (baseMask or NR_BIT) else (baseMask and NR_BIT.inv())
+        if (current.is5gEnabled != enable5g || current.mask != newMask) {
+            ShellUtils.runCommandWithOutput(
+                context,
+                "cmd phone set-allowed-network-types-for-users $newMask",
+                "Mobile data",
+                notifyOnError = notifyOnError,
+            )
+        }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
-            putBoolean(KEY_LAST_5G, target5g)
+            putBoolean(KEY_LAST_5G, enable5g)
         }
         requestTileRefresh(context)
-        return current.copy(is5gEnabled = target5g, mask = newMask)
+        return current.copy(is5gEnabled = enable5g, mask = newMask)
+    }
+
+    fun toggle4g5g(context: Context): State {
+        val current = read(context)
+        return set5gEnabled(context, !current.is5gEnabled, notifyOnError = true)
     }
 
     fun requestTileRefresh(context: Context) {
