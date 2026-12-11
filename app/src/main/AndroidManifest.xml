@@ -720,12 +720,6 @@
             android:exported="false"
             android:foregroundServiceType="specialUse" />
 
-                <data
-                    android:host="*"
-                    android:pathPrefix="/"
-                    android:scheme="wear" />
-            </intent-filter>
-        </service>
 
         <receiver
             android:name=".services.widgets.PixelSearchbarWidgetReceiver"
@@ -879,7 +873,6 @@
                 android:name="android.app.property.FOREGROUND_SERVICE_TYPE_SPECIAL_USE_DESCRIPTION"
                 android:value="Caffeinate Service" />
         </service>
-        </service>
         <service
             android:name=".services.tiles.SoundModeTileService"
             android:exported="true"
@@ -1027,8 +1020,6 @@
                 android:value="App Detection Service" />
         </service>
 
-            </intent-filter>
-        </service>
 
         <service
             android:name=".services.tiles.AppFreezingTileService"
@@ -1282,11 +1273,6 @@
             </intent-filter>
         </receiver>
 
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TILE_CATEGORY"
-                android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
-        </service>
 
         <service
             android:name=".services.tiles.ChargeQuickTileService"
