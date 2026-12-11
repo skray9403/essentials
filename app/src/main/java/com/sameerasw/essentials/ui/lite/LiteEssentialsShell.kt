@@ -245,7 +245,37 @@ fun LiteEssentialsShell(
                             }
 
                             LiteDestination.OPTIMIZER -> {
-                                AppOptimizerTab(searchQuery = searchQuery)
+                                var subTab by rememberSaveable { mutableStateOf(0) }
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                                    ) {
+                                        ToggleButton(
+                                            checked = subTab == 0,
+                                            onCheckedChange = { subTab = 0 },
+                                            shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text("ART apps")
+                                        }
+                                        ToggleButton(
+                                            checked = subTab == 1,
+                                            onCheckedChange = { subTab = 1 },
+                                            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text("Audio & Doze")
+                                        }
+                                    }
+                                    if (subTab == 0) {
+                                        AppOptimizerTab(searchQuery = searchQuery, modifier = Modifier.weight(1f))
+                                    } else {
+                                        AudioPowerLabTab(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
 
                             LiteDestination.TILES -> {
