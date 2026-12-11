@@ -68,6 +68,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.runtime.collectAsState
+import com.sameerasw.essentials.services.AppOptimizerService
+import com.sameerasw.essentials.services.OptimizerJobItem
 import com.sameerasw.essentials.utils.ShellUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -98,9 +101,10 @@ fun AppOptimizerTab(
     val modeOverrides = remember { mutableStateMapOf<String, CompileMode>() }
     val selectedPkgs = remember { mutableStateMapOf<String, Boolean>() }
 
-    var isRunning by remember { mutableStateOf(false) }
-    var progressFraction by remember { mutableFloatStateOf(0f) }
-    var progressLabel by remember { mutableStateOf("") }
+    val runState by AppOptimizerService.state.collectAsState()
+    val isRunning = runState.isRunning
+    val progressFraction = runState.progressFraction
+    val progressLabel = runState.currentLabel
 
     fun reload() {
         scope.launch {
@@ -117,6 +121,14 @@ fun AppOptimizerTab(
     }
 
     LaunchedEffect(Unit) { reload() }
+    LaunchedEffect(runState.completionToken) {
+        val msg = runState.lastFinishedMessage
+        if (runState.completionToken > 0L && !runState.isRunning && msg != null) {
+            selectedPkgs.clear()
+            reload()
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     val effectiveQuery = (if (searchQuery.isNotBlank()) searchQuery else localSearch).trim()
     val filteredApps =
@@ -147,27 +159,15 @@ fun AppOptimizerTab(
             Toast.makeText(context, "Connect Shizuku first", Toast.LENGTH_SHORT).show()
             return
         }
-        scope.launch {
-            isRunning = true
-            var okCount = 0
-            targets.forEachIndexed { idx, item ->
-                val mode = modeOverrides[item.packageName] ?: item.selectedMode
-                progressFraction = (idx.toFloat() / targets.size.toFloat()).coerceIn(0.05f, 0.98f)
-                progressLabel = "Compiling ${item.label} (${mode.cliFlag}) · ${idx + 1}/${targets.size}"
-                val ok =
-                    withContext(Dispatchers.IO) {
-                        AppOptimizerController.compilePackage(context, item.packageName, mode)
-                    }
-                if (ok) okCount++
+        val jobs =
+            targets.map { item ->
+                OptimizerJobItem(
+                    packageName = item.packageName,
+                    label = item.label,
+                    mode = modeOverrides[item.packageName] ?: item.selectedMode,
+                )
             }
-            progressFraction = 1f
-            progressLabel = "Refreshing ART status…"
-            val reloaded = withContext(Dispatchers.IO) { AppOptimizerController.loadApps(context) }
-            apps = reloaded
-            targets.forEach { selectedPkgs.remove(it.packageName) }
-            isRunning = false
-            Toast.makeText(context, "Optimized $okCount/${targets.size} apps", Toast.LENGTH_SHORT).show()
-        }
+        AppOptimizerService.startBatch(context, jobs)
     }
 
     LazyColumn(
@@ -240,13 +240,23 @@ fun AppOptimizerTab(
                                 progress = { progressFraction },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Text(
-                                text = progressLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = progressLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { AppOptimizerService.cancel(context) }) {
+                                    Text("Cancel")
+                                }
+                            }
                         }
                     }
 

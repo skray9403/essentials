@@ -810,7 +810,7 @@ class MainActivity : AppCompatActivity() {
                                     if (isSearchActive) closeSearch()
                                 }
 
-                                if (!barAtHome) SharedTransitionLayout(
+                                if (!barAtHome && barRoute !is AppRoute.FeatureSettings) SharedTransitionLayout(
                                     modifier =
                                         Modifier
                                             .align(Alignment.BottomCenter)

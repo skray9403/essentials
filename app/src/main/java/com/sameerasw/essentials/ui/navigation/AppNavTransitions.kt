@@ -34,7 +34,7 @@ import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 object AppNavTransitions {
-    private val slideSpec = spring<IntOffset>(dampingRatio = 0.9f, stiffness = 500f)
+    private val slideSpec = spring<IntOffset>(dampingRatio = 0.8f, stiffness = 380f)
 
     private enum class UnderlayMode { None, Pop, Predictive }
 

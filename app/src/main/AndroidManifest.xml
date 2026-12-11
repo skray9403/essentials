@@ -1600,6 +1600,14 @@
             android:name="android.app.appfunctions.app_metadata"
             android:resource="@xml/app_metadata" />
 
+        <service
+            android:name=".services.AppOptimizerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="On-demand ART app compilation progress" />
+        </service>
     </application>
 
     <instrumentation

@@ -49,6 +49,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -587,12 +597,111 @@ private fun FeatureSettingsContent(
             val isMotionBlurEnabled by viewModel.isMotionBlurEnabled
             val scrollState = rememberScrollState()
 
-            Box(modifier = Modifier.fillMaxSize()) {
+            val isStandbyMultiSelecting = featureId == "Standby apps" && standbyAppsSelectedPackages.isNotEmpty()
+            val topAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+            val effectiveBarTitle =
+                if (isStandbyMultiSelecting) {
+                    stringResource(R.string.standby_apps_selected_count, standbyAppsSelectedPackages.size)
+                } else {
+                    pageTitle
+                }
+            val effectiveBackAction: () -> Unit = {
+                HapticUtil.performVirtualKeyHaptic(view)
+                if (isStandbyMultiSelecting) {
+                    standbyAppsSelectedPackages = emptySet()
+                } else {
+                    onBack()
+                }
+            }
+
+            Scaffold(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                topBar = {
+                    LargeFlexibleTopAppBar(
+                        title = {
+                            Text(
+                                text = effectiveBarTitle,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = effectiveBackAction) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.content_desc_back),
+                                )
+                            }
+                        },
+                        actions = {
+                            when {
+                                isStandbyMultiSelecting -> {
+                                    IconButton(onClick = { isStandbyMoveSheetVisible = true }) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.rounded_mobiledata_arrows_24),
+                                            contentDescription = stringResource(R.string.action_move_bucket),
+                                        )
+                                    }
+                                }
+                                featureId == "Text Snippets" -> {
+                                    IconButton(
+                                        onClick = {
+                                            editingSnippet = null
+                                            isAddSnippetSheetVisible = true
+                                        },
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.rounded_add_24),
+                                            contentDescription = stringResource(R.string.snippets_dialog_new_title),
+                                        )
+                                    }
+                                }
+                                featureId == "App Ops" -> {
+                                    IconButton(onClick = { appOpsSearchActive = !appOpsSearchActive }) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.rounded_search_24),
+                                            contentDescription = stringResource(R.string.label_search_content_description),
+                                        )
+                                    }
+                                }
+                            }
+                            if (!isStandbyMultiSelecting) {
+                                IconButton(
+                                    onClick = {
+                                        HapticUtil.performVirtualKeyHaptic(view)
+                                        if (hasMenu) {
+                                            selectedHelpFeature = featureObj
+                                            showHelpSheet = true
+                                        } else {
+                                            showInstructionsSheet = true
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                                        contentDescription = stringResource(R.string.action_help_guide),
+                                    )
+                                }
+                            }
+                        },
+                        colors =
+                            TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            ),
+                        scrollBehavior = topAppBarScrollBehavior,
+                    )
+                },
+            ) { innerPadding ->
             Box(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                        .padding(innerPadding),
             ) {
                 val hasScroll =
                     featureId != "Sound mode tile" &&
@@ -608,7 +717,6 @@ private fun FeatureSettingsContent(
                             .then(
                                 if (hasScroll) {
                                     Modifier
-                                        .scrollMotionBlur(scrollState, enabled = isMotionBlurEnabled)
                                         .nestedScroll(nestedScrollConnection)
                                         .verticalScroll(scrollState)
                                 } else {
@@ -616,15 +724,6 @@ private fun FeatureSettingsContent(
                                 },
                             ),
                 ) {
-                    // Top padding for status bar
-                    if (featureId != "Quick settings tiles" && featureId != "Location reached" && featureId != "Activity launcher" && featureId != "App Ops") {
-                        androidx.compose.foundation.layout.Spacer(
-                            modifier =
-                                Modifier.height(
-                                    statusBarHeight,
-                                ),
-                        )
-                    }
 
                     if (featureId == "AOD wallpaper") {
                         AodWallpaperPreviewCard(
@@ -1510,113 +1609,23 @@ private fun FeatureSettingsContent(
                             modifier = Modifier.padding(top = 24.dp),
                         )
                     }
-                    // Bottom padding for toolbar
-                    if (featureId != "Quick settings tiles" && featureId != "Location reached" && featureId != "App Ops") {
+                    if (hasScroll) {
                         androidx.compose.foundation.layout.Spacer(
-                            modifier =
-                                Modifier.height(
-                                    150.dp,
-                                ),
+                            modifier = Modifier.height(24.dp),
                         )
                     }
                 }
 
-                val isStandbyMultiSelecting = featureId == "Standby apps" && standbyAppsSelectedPackages.isNotEmpty()
-
-                ProvideBottomBar(
-                    route = route,
-                    spec =
-                        BottomBarSpec(
-                            title =
-                                if (isStandbyMultiSelecting) {
-                                    stringResource(R.string.standby_apps_selected_count, standbyAppsSelectedPackages.size)
-                                } else {
-                                    pageTitle
-                                },
-                            isBeta = if (isStandbyMultiSelecting) false else (featureObj?.isBeta ?: false),
-                            onBack = {
-                                if (isStandbyMultiSelecting) {
-                                    standbyAppsSelectedPackages = emptySet()
-                                } else {
-                                    onBack()
-                                }
-                            },
-                            fabIconRes =
-                                when {
-                                    isStandbyMultiSelecting -> R.drawable.rounded_mobiledata_arrows_24
-                                    (featureId == "Island" || featureId in ISLAND_SUB_PAGE_IDS) -> R.drawable.rounded_play_arrow_24
-                                    featureId == "Text Snippets" -> R.drawable.rounded_add_24
-                                    featureId == "App Ops" -> R.drawable.rounded_search_24
-                                    else -> null
-                                },
-                            fabAction =
-                                when {
-                                    isStandbyMultiSelecting -> { { isStandbyMoveSheetVisible = true } }
-                                    (featureId == "Island" || featureId in ISLAND_SUB_PAGE_IDS) -> {
-                                        {
-                                            viewModel.triggerIslandPreview(context)
-                                        }
-                                    }
-                                    featureId == "Text Snippets" -> {
-                                        {
-                                            editingSnippet = null
-                                            isAddSnippetSheetVisible = true
-                                        }
-                                    }
-                                    featureId == "App Ops" -> { { appOpsSearchActive = true } }
-                                    else -> null
-                                },
-                            fabContentDescription =
-                                when {
-                                    isStandbyMultiSelecting -> stringResource(R.string.action_move_bucket)
-                                    (featureId == "Island" || featureId in ISLAND_SUB_PAGE_IDS) -> stringResource(R.string.action_preview)
-                                    featureId == "Text Snippets" -> stringResource(R.string.snippets_dialog_new_title)
-                                    featureId == "App Ops" -> stringResource(R.string.label_search_content_description)
-                                    else -> null
-                                },
-                            search =
-                                if (featureId == "App Ops" && appOpsSearchActive) {
-                                    com.sameerasw.essentials.ui.navigation.BottomBarSearch(
-                                        state = appOpsSearchState,
-                                        placeholder =
-                                            stringResource(if (appOpsPage == 0) R.string.app_ops_search_apps else R.string.app_ops_search_ops),
-                                        onClose = {
-                                            appOpsSearchActive = false
-                                            appOpsSearchState.clearText()
-                                        },
-                                    )
-                                } else {
-                                    null
-                                },
-                            bottomBlurHeight = if (featureId == "App Ops") 130.dp else null,
-                            onHelpClick =
-                                if (isStandbyMultiSelecting || (featureId == "Island" || featureId in ISLAND_SUB_PAGE_IDS)) {
-                                    null
-                                } else {
-                                    {
-                                        if (featureId == "Watch") {
-                                            showWatchInstallHelpSheet = true
-                                        } else if (hasMenu) {
-                                            selectedHelpFeature = featureObj
-                                            showHelpSheet = true
-                                        } else {
-                                            showInstructionsSheet = true
-                                        }
-                                    }
-                                },
-                        ),
-                )
-            }
-
-            if (featureId == "Activity launcher") {
-                ActivityLauncherSearchBar(
-                    query = activityLauncherQuery,
-                    onQueryChange = { activityLauncherQuery = it },
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(start = 16.dp, end = 16.dp, top = statusBarHeight + 8.dp),
-                )
+                if (featureId == "Activity launcher") {
+                    ActivityLauncherSearchBar(
+                        query = activityLauncherQuery,
+                        onQueryChange = { activityLauncherQuery = it },
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    )
+                }
             }
             }
         }
