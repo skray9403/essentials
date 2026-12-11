@@ -116,6 +116,7 @@ object AudioPowerLabController {
                         } ?: "System default"
                 val encodings =
                     dev.encodings
+                        .toList()
                         .mapNotNull { enc ->
                             when (enc) {
                                 AudioFormat.ENCODING_PCM_16BIT -> "16-bit"
