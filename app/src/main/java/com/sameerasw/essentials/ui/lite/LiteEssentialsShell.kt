@@ -272,16 +272,25 @@ fun LiteEssentialsShell(
                                         ToggleButton(
                                             checked = subTab == 2,
                                             onCheckedChange = { subTab = 2 },
+                                            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text("Island", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        ToggleButton(
+                                            checked = subTab == 3,
+                                            onCheckedChange = { subTab = 3 },
                                             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                                             modifier = Modifier.weight(1f),
                                         ) {
-                                            Text("Island & Bar", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("Lab", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
                                     when (subTab) {
                                         0 -> AppOptimizerTab(searchQuery = searchQuery, modifier = Modifier.weight(1f))
                                         1 -> AudioPowerLabTab(modifier = Modifier.weight(1f))
-                                        else -> LiteOverlayLabTab(modifier = Modifier.weight(1f))
+                                        2 -> LiteOverlayLabTab(modifier = Modifier.weight(1f))
+                                        else -> PowerLabTab(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
