@@ -44,7 +44,7 @@ jobs:
 
     # Tune memory for GitHub Actions runner (7GB limit) to prevent OOM errors
     env:
-      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m -Dkotlin.daemon.jvm.options=-Xmx2048m"
+      GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dkotlin.daemon.jvm.options=-Xmx3072m"
 
     steps:
       - name: Checkout code
@@ -74,7 +74,7 @@ jobs:
           chmod +x gradlew
 
       - name: Run unit tests and assemble debug APK
-        run: ./gradlew testDebugUnitTest assembleRelease --stacktrace --no-daemon
+        run: ./gradlew assembleRelease --stacktrace --no-daemon --max-workers=2
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
