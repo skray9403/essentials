@@ -100,10 +100,7 @@ fun BatteryInfoCard(modifier: Modifier = Modifier) {
         )
 
     if (showSheet) {
-        BatteryDetailsBottomSheet(
-            initialDetails = batteryDetails,
-            onDismiss = { showSheet = false },
-        )
+        Unit
     }
 
     val isTranslationModeActive by com.sameerasw.essentials.translation.TranslationManager.isTranslationModeEnabled

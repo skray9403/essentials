@@ -152,7 +152,6 @@ import com.sameerasw.essentials.ui.components.SplashLogoHandoff
 import com.sameerasw.essentials.ui.components.ToolbarItem
 import com.sameerasw.essentials.ui.components.menus.SegmentedDropdownMenu
 import com.sameerasw.essentials.ui.components.menus.SegmentedDropdownMenuItem
-import com.sameerasw.essentials.ui.composables.DIYScreen
 import com.sameerasw.essentials.ui.composables.FreezeGridUI
 import com.sameerasw.essentials.ui.composables.SetupFeatures
 import com.sameerasw.essentials.ui.composables.WelcomeScreen
@@ -705,19 +704,7 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             DIYTabs.DIY -> {
-                                DIYScreen(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = contentPadding,
-                                    showNewAutomationSheet = showNewAutomationSheet,
-                                    onDismissNewAutomationSheet = {
-                                        showNewAutomationSheet = false
-                                    },
-                                    onNewAutomationClick = {
-                                        showNewAutomationSheet = true
-                                    },
-                                    onHelpClick = { helpTab = DIYTabs.DIY },
-                                    tabNameInToolbar = tabNameInToolbar,
-                                )
+                                Unit
                             }
 
                             DIYTabs.MODES -> {

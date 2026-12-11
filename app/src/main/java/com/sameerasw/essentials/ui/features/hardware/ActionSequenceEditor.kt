@@ -453,15 +453,7 @@ fun ActionSequenceEditor(
     }
 
     if (showChargingModeSettings && configAction is Action.SetChargingMode) {
-        ChargingModeSettingsSheet(
-            initialAction = configAction as Action.SetChargingMode,
-            onDismiss = { showChargingModeSettings = false },
-            onSave = { newAction ->
-                showChargingModeSettings = false
-                onActionSelected(newAction)
-                configAction = null
-            },
-        )
+        Unit
     }
 
     if (showSetModeSettings && configAction is Action.SetMode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
@@ -477,15 +469,7 @@ fun ActionSequenceEditor(
     }
 
     if (showNotificationLightingSettings && configAction is Action.TriggerNotificationLighting) {
-        NotificationLightingActionSheet(
-            initialAction = configAction as Action.TriggerNotificationLighting,
-            onDismiss = { showNotificationLightingSettings = false },
-            onSave = { newAction ->
-                showNotificationLightingSettings = false
-                onActionSelected(newAction)
-                configAction = null
-            },
-        )
+        Unit
     }
 
     if (showOverlayControlSettings && configAction is Action.OverlayControl) {
@@ -628,27 +612,11 @@ fun ActionSequenceEditor(
     }
 
     if (showWaitSettings && configAction is Action.Wait) {
-        WaitSettingsSheet(
-            initialAction = configAction as Action.Wait,
-            onDismiss = { showWaitSettings = false },
-            onSave = { newAction ->
-                showWaitSettings = false
-                onActionSelected(newAction)
-                configAction = null
-            },
-        )
+        Unit
     }
 
     if (showSendNotificationSettings && configAction is Action.SendNotification) {
-        SendNotificationSettingsSheet(
-            initialAction = configAction as Action.SendNotification,
-            onDismiss = { showSendNotificationSettings = false },
-            onSave = { newAction ->
-                showSendNotificationSettings = false
-                onActionSelected(newAction)
-                configAction = null
-            },
-        )
+        Unit
     }
 
     if (showPermissionSheet) {
@@ -901,3 +869,5 @@ private fun CircleToSearchMethodCard(
 
 private fun hasActionSettings(action: Action): Boolean =
     action.isConfigurable || action is Action.ToggleFlashlight || action is Action.LikeCurrentSong
+
+private fun formatWait(ms: Long): String = "${ms}ms"

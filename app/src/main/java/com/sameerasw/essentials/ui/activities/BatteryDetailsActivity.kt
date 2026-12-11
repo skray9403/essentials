@@ -36,10 +36,7 @@ class BatteryDetailsActivity : ComponentActivity() {
             val isPitchBlackThemeEnabled by viewModel.isPitchBlackThemeEnabled
             EssentialsTheme(pitchBlackTheme = isPitchBlackThemeEnabled) {
                 val basicDetails = remember { BatteryInfoUtil.getBasicDetails(context) }
-                BatteryDetailsBottomSheet(
-                    initialDetails = basicDetails,
-                    onDismiss = { finish() },
-                )
+                Unit
             }
         }
     }

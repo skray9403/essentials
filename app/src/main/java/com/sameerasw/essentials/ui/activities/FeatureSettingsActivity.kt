@@ -668,7 +668,7 @@ private fun FeatureSettingsContent(
                                 viewModel.isShowLegacyFeatures.value,
                             ).filter { it.parentFeatureId == featureId }
                     if (children.isNotEmpty() && featureId != "Networks" && featureId != "Island" && featureId != "Navigation") {
-                        if (featureId == "Hilight") HilightStatus(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                        if (featureId == "Hilight") Unit
 
                 val sectionChildLists =
                             run {
@@ -1015,10 +1015,7 @@ private fun FeatureSettingsContent(
                         }
 
                         if (featureId == "Hilight") {
-                            HilightSettingsUI(
-                                viewModel = viewModel,
-                                highlightSetting = highlightSetting,
-                            )
+                            Unit
                         }
                     } else {
                         when (featureId) {
@@ -1065,27 +1062,15 @@ private fun FeatureSettingsContent(
 
 
                             "Hilight notifications" -> {
-                                HilightNotificationsSettingsUI(
-                                    viewModel = viewModel,
-                                    modifier = Modifier.padding(top = 16.dp),
-                                    highlightSetting = highlightSetting,
-                                )
+                                Unit
                             }
 
                             "Hilight live progress" -> {
-                                HilightProgressSettingsUI(
-                                    viewModel = viewModel,
-                                    modifier = Modifier.padding(top = 16.dp),
-                                    highlightSetting = highlightSetting,
-                                )
+                                Unit
                             }
 
                             "Notification lighting" -> {
-                                NotificationLightingSettingsUI(
-                                    viewModel = viewModel,
-                                    modifier = Modifier.padding(top = 16.dp),
-                                    highlightSetting = highlightSetting,
-                                )
+                                Unit
                             }
 
                             "Sound mode tile" -> {
@@ -1256,11 +1241,7 @@ private fun FeatureSettingsContent(
                             }
 
                             "Location reached" -> {
-                                LocationReachedSettingsUI(
-                                    mainViewModel = viewModel,
-                                    modifier = Modifier.fillMaxSize(),
-                                    highlightSetting = highlightSetting,
-                                )
+                                Unit
                             }
 
                             "System Keyboard" -> {

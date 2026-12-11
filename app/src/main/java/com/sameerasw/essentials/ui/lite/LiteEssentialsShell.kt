@@ -261,7 +261,7 @@ fun LiteEssentialsShell(
                             LiteDestination.SETTINGS -> {
                                 LiteSettingsTabContent(
                                     viewModel = viewModel,
-                                    onOpenFullSettings = { onNavigate(AppRoute.Tab(DIYTabs.SETTINGS)) },
+                                    onOpenFullSettings = { onNavigate(AppRoute.TabPage(DIYTabs.SETTINGS)) },
                                 )
                             }
                         }
