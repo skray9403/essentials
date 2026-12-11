@@ -290,6 +290,7 @@ class MainActivity : AppCompatActivity() {
         HapticUtil.initialize(this)
         // initialize permission registry
         initPermissionRegistry()
+        viewModel.check(this)
         AppTour.init(viewModel.settingsRepository)
         setContent {
             val isPitchBlackThemeEnabled by viewModel.isPitchBlackThemeEnabled
