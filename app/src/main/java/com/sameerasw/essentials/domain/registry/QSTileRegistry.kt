@@ -23,6 +23,7 @@ import com.sameerasw.essentials.services.tiles.ChargeQuickTileService
 import com.sameerasw.essentials.services.tiles.ColorPickerTileService
 import com.sameerasw.essentials.services.tiles.DataSimTileService
 import com.sameerasw.essentials.services.tiles.MobileDataNetworkTileService
+import com.sameerasw.essentials.services.tiles.WirelessAdbTileService
 import com.sameerasw.essentials.services.tiles.DefaultLauncherTileService
 import com.sameerasw.essentials.services.tiles.DeveloperOptionsTileService
 import com.sameerasw.essentials.services.tiles.DuoTileService
@@ -263,6 +264,14 @@ object QSTileRegistry {
                 HapticsTileService::class.java,
                 listOf("WRITE_SETTINGS"),
                 R.string.about_desc_haptics,
+                R.string.cat_utils,
+            ),
+            QSTileInfo(
+                R.string.tile_wireless_adb,
+                R.drawable.rounded_adb_24,
+                WirelessAdbTileService::class.java,
+                listOf("WRITE_SECURE_SETTINGS"),
+                R.string.about_desc_wireless_adb,
                 R.string.cat_utils,
             ),
             QSTileInfo(

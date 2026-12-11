@@ -21,7 +21,6 @@ import com.sameerasw.essentials.data.repository.SettingsRepository
 import com.sameerasw.essentials.domain.diy.Automation
 import com.sameerasw.essentials.domain.diy.DIYRepository
 import com.sameerasw.essentials.services.AppDetectionService
-import com.sameerasw.essentials.services.AppUpdateWorker
 import com.sameerasw.essentials.services.BatteryNotificationService
 import com.sameerasw.essentials.services.widgets.StackHost
 import com.sameerasw.essentials.utils.SimCarrierUtil
@@ -42,7 +41,7 @@ object ServiceUtils {
 
         CoroutineScope(Dispatchers.IO).launch {
             startAppDetectionServiceIfNeeded(context, settingsRepository)
-            startBatteryNotificationServiceIfNeeded(context, settingsRepository)
+            // Batteries removed in Essentials Lite
             schedulePeriodicAppUpdateCheck(context, settingsRepository)
         }
         applyPostRebootSettings(context, settingsRepository)
@@ -170,24 +169,6 @@ object ServiceUtils {
                 SettingsRepository.KEY_AUTO_UPDATE_ENABLED,
                 true,
             )
-        if (isAutoUpdateEnabled) {
-            val constraints =
-                Constraints
-                    .Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build()
-
-            val workRequest =
-                PeriodicWorkRequestBuilder<AppUpdateWorker>(
-                    12,
-                    TimeUnit.HOURS,
-                ).setConstraints(constraints).build()
-
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "app_update_check_work",
-                ExistingPeriodicWorkPolicy.KEEP,
-                workRequest,
-            )
-        }
+        WorkManager.getInstance(context).cancelUniqueWork("app_update_check_work")
     }
 }

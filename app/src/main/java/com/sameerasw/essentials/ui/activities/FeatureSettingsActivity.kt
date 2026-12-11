@@ -83,7 +83,6 @@ import com.sameerasw.essentials.ui.core.cards.FeatureCard
 import com.sameerasw.essentials.ui.core.containers.RoundedCardContainer
 import com.sameerasw.essentials.ui.core.sheets.PermissionsBottomSheet
 import com.sameerasw.essentials.ui.core.sheets.ShakeForHelp
-import com.sameerasw.essentials.ui.features.battery.BatteriesSettingsUI
 import com.sameerasw.essentials.ui.features.consciousgate.CONSCIOUS_GATE_FEATURE_ID
 import com.sameerasw.essentials.ui.features.security.AppLockSettingsUI
 import com.sameerasw.essentials.ui.features.security.ScreenshotsSettingsUI
@@ -150,12 +149,6 @@ import com.sameerasw.essentials.ui.features.system.SoundModeTileSettingsUI
 import com.sameerasw.essentials.ui.features.system.StandbyAppsSettingsUI
 import com.sameerasw.essentials.ui.features.system.StatusBarIconSettingsUI
 import com.sameerasw.essentials.ui.features.system.TextAnimationsSettingsUI
-import com.sameerasw.essentials.ui.features.watch.ComplicationsSettingsUI
-import com.sameerasw.essentials.ui.features.watch.WatchControlsSettingsUI
-import com.sameerasw.essentials.ui.features.watch.WatchEsimInstallSheet
-import com.sameerasw.essentials.ui.features.watch.WatchNotificationSettingsUI
-import com.sameerasw.essentials.ui.features.watch.WatchSettingsUI
-import com.sameerasw.essentials.ui.features.watch.WatchfaceSettingsUI
 import com.sameerasw.essentials.ui.features.widgets.WidgetStackSettingsUI
 import com.sameerasw.essentials.ui.modifiers.BlurDirection
 import com.sameerasw.essentials.ui.modifiers.LocalWhatsNewScope
@@ -502,7 +495,7 @@ private fun FeatureSettingsContent(
             }
 
             if (showWatchEsimSheet) {
-                WatchEsimInstallSheet(onDismissRequest = { showWatchEsimSheet = false })
+                Unit
             }
 
             if (showHelpSheet && selectedHelpFeature != null) {
@@ -522,9 +515,7 @@ private fun FeatureSettingsContent(
             }
 
             if (showWatchInstallHelpSheet) {
-                com.sameerasw.essentials.ui.features.watch.sheets.WatchInstallHelpBottomSheet(
-                    onDismissRequest = { showWatchInstallHelpSheet = false },
-                )
+                Unit
             }
 
             ShakeForHelp(feature = featureObj, viewModel = viewModel)
@@ -650,11 +641,7 @@ private fun FeatureSettingsContent(
                     }
 
                     if (featureId == "Batteries") {
-                        com.sameerasw.essentials.ui.features.battery.BatteriesPreviewCard(
-                            viewModel = viewModel,
-                            height = headerHeight - 16.dp,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
+                        Unit
                     }
 
                     if (featureObj != null && featureObj.animationRes != 0) {
@@ -670,10 +657,7 @@ private fun FeatureSettingsContent(
                         LaunchedEffect(Unit) {
                             watchViewModel.check(context)
                         }
-                        WatchSettingsUI(
-                            viewModel = watchViewModel,
-                            modifier = Modifier.padding(top = 16.dp),
-                        )
+                        Unit
                     }
 
                     val children =
@@ -1299,10 +1283,7 @@ private fun FeatureSettingsContent(
                             }
 
                             "Batteries" -> {
-                                BatteriesSettingsUI(
-                                    viewModel = viewModel,
-                                    modifier = Modifier.padding(top = 16.dp),
-                                )
+                                Unit
                             }
 
                             "Widget stack" -> {
@@ -1328,28 +1309,19 @@ private fun FeatureSettingsContent(
                             }
 
                             "Watchface" -> {
-                                WatchfaceSettingsUI(
-                                    modifier = Modifier.padding(top = 16.dp),
-                                )
+                                Unit
                             }
 
                             "Complications" -> {
-                                ComplicationsSettingsUI(
-                                    modifier = Modifier.padding(top = 16.dp),
-                                )
+                                Unit
                             }
 
                             "Notification Sync" -> {
-                                WatchNotificationSettingsUI(
-                                    modifier = Modifier.padding(top = 16.dp),
-                                )
+                                Unit
                             }
 
                             "Watch Controls" -> {
-                                WatchControlsSettingsUI(
-                                    modifier = Modifier.padding(top = 16.dp),
-                                    highlightSetting = highlightSetting,
-                                )
+                                Unit
                             }
 
                             "Lock from Watch" -> {

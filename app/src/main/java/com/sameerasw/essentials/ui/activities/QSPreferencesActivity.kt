@@ -108,6 +108,27 @@ class QSPreferencesActivity : ComponentActivity() {
                 return
             }
 
+            if (componentName.className == com.sameerasw.essentials.services.tiles.WirelessAdbTileService::class.java.name) {
+                val appContext = applicationContext
+                Thread {
+                    val copied = com.sameerasw.essentials.services.tiles.WirelessAdbController.copyEndpointToClipboard(appContext)
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        if (copied != null) {
+                            android.widget.Toast.makeText(appContext, "Copied: $copied", android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            try {
+                                val devIntent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                appContext.startActivity(devIntent)
+                            } catch (_: Exception) {
+                                android.widget.Toast.makeText(appContext, "Enable Wireless ADB first", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }.start()
+                finish()
+                return
+            }
+
             if (componentName.className == com.sameerasw.essentials.services.tiles.MobileDataNetworkTileService::class.java.name) {
                 val appContext = applicationContext
                 Thread {
@@ -174,7 +195,7 @@ class QSPreferencesActivity : ComponentActivity() {
             }
 
             if (componentName.className == "com.sameerasw.essentials.services.tiles.ChargeQuickTileService" ||
-                componentName.className == "com.sameerasw.essentials.services.tiles.BatteryNotificationTileService"
+                false
             ) {
                 val intent =
                     Intent(this, BatteryDetailsActivity::class.java).apply {
@@ -199,7 +220,6 @@ class QSPreferencesActivity : ComponentActivity() {
                     "com.sameerasw.essentials.services.tiles.RefreshRateTileService" -> "Screen refresh rate"
                     "com.sameerasw.essentials.services.tiles.MapsPowerSavingTileService" -> "Maps power saving mode"
                     "com.sameerasw.essentials.services.tiles.UsbDebuggingTileService" -> "Quick settings tiles"
-                    "com.sameerasw.essentials.services.tiles.BatteryNotificationTileService" -> "Batteries"
                     "com.sameerasw.essentials.services.tiles.ChargeQuickTileService" -> "Batteries"
                     "com.sameerasw.essentials.services.tiles.AlwaysOnDisplayTileService" -> "Always on Display"
                     "com.sameerasw.essentials.services.tiles.LocationReachedTileService" -> "Location reached"

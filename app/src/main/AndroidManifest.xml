@@ -39,7 +39,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission
@@ -400,26 +399,9 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".ui.activities.ModeEditorActivity"
-            android:exported="true"
-            android:label="@string/tab_modes"
-            android:theme="@android:style/Theme.NoDisplay"
-            android:excludeFromRecents="true" />
-
-        <activity
-            android:name=".ui.activities.AutomationEditorActivity"
-            android:exported="false"
-            android:label="@string/diy_editor_new_title"
-            android:theme="@android:style/Theme.NoDisplay"
-            android:excludeFromRecents="true" />
 
 
-        <service
-            android:name=".services.LocationReachedService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="location" />
+
 
         <activity
             android:name=".ui.activities.AppFreezingActivity"
@@ -699,13 +681,6 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Essentials.Translucent" />
 
-        <activity
-            android:name=".ui.activities.WatermarkActivity"
-            android:exported="true"
-            android:label="@string/feat_watermark_title"
-            android:theme="@style/Theme.Essentials">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
@@ -749,11 +724,6 @@
             android:exported="false"
             android:foregroundServiceType="specialUse" />
 
-        <service
-            android:name=".services.EssentialsWearableListenerService"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data
                     android:host="*"
                     android:pathPrefix="/"
@@ -913,14 +883,6 @@
                 android:name="android.app.property.FOREGROUND_SERVICE_TYPE_SPECIAL_USE_DESCRIPTION"
                 android:value="Caffeinate Service" />
         </service>
-        <service
-            android:name=".services.BatteryNotificationService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.property.FOREGROUND_SERVICE_TYPE_SPECIAL_USE_DESCRIPTION"
-                android:value="Battery Notification Service" />
         </service>
         <service
             android:name=".services.tiles.SoundModeTileService"
@@ -1069,13 +1031,6 @@
                 android:value="App Detection Service" />
         </service>
 
-        <service
-            android:name=".services.EssentialsConditionProvider"
-            android:exported="true"
-            android:label="Essentials Focus"
-            android:permission="android.permission.BIND_CONDITION_PROVIDER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.ConditionProviderService" />
             </intent-filter>
         </service>
 
@@ -1180,7 +1135,27 @@
                 android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
         </service>
 
-                <service
+                        <service
+            android:name=".services.tiles.WirelessAdbTileService"
+            android:exported="true"
+            android:icon="@drawable/rounded_adb_24"
+            android:label="@string/tile_wireless_adb"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+            <meta-data
+                android:name="android.service.quicksettings.ACTION_QS_TILE_PREFERENCES"
+                android:value="com.sameerasw.essentials.ui.activities.QSPreferencesActivity" />
+            <meta-data
+                android:name="android.service.quicksettings.TILE_CATEGORY"
+                android:value="android.service.quicksettings.CATEGORY_UTILITIES" />
+        </service>
+
+<service
             android:name=".services.tiles.MobileDataNetworkTileService"
             android:exported="true"
             android:icon="@drawable/rounded_mobiledata_arrows_24"
@@ -1311,14 +1286,6 @@
             </intent-filter>
         </receiver>
 
-        <service
-            android:name=".services.tiles.BatteryNotificationTileService"
-            android:exported="true"
-            android:icon="@drawable/rounded_battery_charging_60_24"
-            android:label="@string/feat_battery_notification_title"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
             <meta-data
                 android:name="android.service.quicksettings.TILE_CATEGORY"

@@ -1285,6 +1285,8 @@
     <string name="tile_haptics">Haptics</string>
     <string name="tile_data_sim">Data SIM</string>
     <string name="tile_mobile_data_5g">Mobile data</string>
+    <string name="tile_wireless_adb">Wireless ADB</string>
+    <string name="about_desc_wireless_adb">Tap to toggle Wireless debugging. Long-press to copy the adb connect address.</string>
     <string name="tile_mobile_data_5g_switching">Switching…</string>
     <string name="about_desc_mobile_data_5g">Tap to toggle mobile data. Long-press to switch between 4G LTE and 5G.</string>
     <string name="tile_data_sim_loading">Loading SIM…</string>

@@ -101,8 +101,11 @@ fun LockScreenClockSettingsUI(
         }
 
     val clockOptions =
-        remember {
-            listOf(
+        remember(context) {
+            val pm = context.packageManager
+            fun hasPlugin(pkg: String): Boolean =
+                runCatching { pm.getPackageInfo(pkg, 0); true }.getOrDefault(false)
+            listOfNotNull(
                 ClockOption("DEFAULT", R.string.lock_screen_clock_default, R.drawable.clock_flex),
                 ClockOption(
                     "ANALOG_CLOCK_BIGNUM",
@@ -119,11 +122,13 @@ fun LockScreenClockSettingsUI(
                     R.string.lock_screen_clock_growth,
                     R.drawable.clock_growth,
                 ),
-                ClockOption(
-                    "DIGITAL_CLOCK_HANDWRITTEN",
-                    R.string.lock_screen_clock_handwritten,
-                    R.drawable.clock_handwritten,
-                ),
+                if (hasPlugin("com.android.systemui.clocks.handwritten")) {
+                    ClockOption(
+                        "DIGITAL_CLOCK_HANDWRITTEN",
+                        R.string.lock_screen_clock_handwritten,
+                        R.drawable.clock_handwritten,
+                    )
+                } else null,
                 ClockOption(
                     "DIGITAL_CLOCK_INFLATE",
                     R.string.lock_screen_clock_inflate,
@@ -345,6 +350,54 @@ fun LockScreenClockSettingsUI(
                     valueFormatter = { it.toInt().toString() },
                     iconRes = R.drawable.rounded_rounded_corner_24,
                 )
+
+                ConfigSliderItem(
+                    title = "Slant",
+                    value = viewModel.lockScreenClockSlant.intValue.toFloat(),
+                    onValueChange = { viewModel.setLockScreenClockSlant(it.toInt(), context) },
+                    valueRange = -10f..0f,
+                    increment = 1f,
+                    valueFormatter = { "${it.toInt()}°" },
+                    iconRes = R.drawable.rounded_rounded_corner_24,
+                )
+
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val presets = listOf(
+                        Triple("Ultra thin", Pair(200, 100), Pair(20, 0)),
+                        Triple("Condensed", Pair(700, 55), Pair(10, 0)),
+                        Triple("Wide bubble", Pair(600, 165), Pair(100, 0)),
+                        Triple("Blocky", Pair(900, 110), Pair(0, 0)),
+                        Triple("Slanted", Pair(500, 105), Pair(50, -10)),
+                    )
+                    presets.forEach { (name, wghtWdth, rondSlnt) ->
+                        val active =
+                            currentClockId == "DIGITAL_CLOCK_FLEX" &&
+                                viewModel.lockScreenClockWeight.intValue == wghtWdth.first &&
+                                viewModel.lockScreenClockWidth.intValue == wghtWdth.second &&
+                                viewModel.lockScreenClockRoundness.intValue == rondSlnt.first &&
+                                viewModel.lockScreenClockSlant.intValue == rondSlnt.second
+                        androidx.compose.material3.FilterChip(
+                            selected = active,
+                            onClick = {
+                                HapticUtil.performUIHaptic(view)
+                                viewModel.applyLockScreenClockPreset(
+                                    wghtWdth.first,
+                                    wghtWdth.second,
+                                    rondSlnt.first,
+                                    rondSlnt.second,
+                                    context,
+                                )
+                            },
+                            label = { androidx.compose.material3.Text(name) },
+                        )
+                    }
+                }
             }
         }
 

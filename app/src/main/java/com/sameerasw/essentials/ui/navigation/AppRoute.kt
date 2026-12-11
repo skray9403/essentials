@@ -15,8 +15,6 @@ import com.sameerasw.essentials.FeatureSettingsActivity
 import com.sameerasw.essentials.SettingsActivity
 import com.sameerasw.essentials.domain.DIYTabs
 import com.sameerasw.essentials.domain.registry.FeatureRegistry
-import com.sameerasw.essentials.ui.activities.AutomationEditorActivity
-import com.sameerasw.essentials.ui.activities.ModeEditorActivity
 import com.sameerasw.essentials.ui.activities.PixelSearchbarSettingsActivity
 import com.sameerasw.essentials.ui.activities.WallpaperActivity
 import com.sameerasw.essentials.ui.activities.YourAndroidActivity
@@ -121,26 +119,8 @@ object AppRoutes {
             }
             PixelSearchbarSettingsActivity::class.java.name -> AppRoute.PixelSearchbarSettings
             WallpaperActivity::class.java.name -> AppRoute.Wallpaper(intent.getStringExtra("tab") ?: "daily")
-            AutomationEditorActivity::class.java.name ->
-                AppRoute.AutomationEditor(
-                    intent.getStringExtra(AutomationEditorActivity.EXTRA_AUTOMATION_ID),
-                    intent.getStringExtra(AutomationEditorActivity.EXTRA_AUTOMATION_TYPE),
-                )
-            ModeEditorActivity::class.java.name -> {
-                val modeId = intent.getStringExtra(ModeEditorActivity.EXTRA_MODE_ID)
-                if (modeId == null && intent.hasExtra(NotificationManager.EXTRA_AUTOMATIC_RULE_ID)) {
-                    AppRoute.TabPage(DIYTabs.MODES)
-                } else {
-                    AppRoute.ModeEditor(modeId)
-                }
-            }
-            YourAndroidActivity::class.java.name -> AppRoute.HomeTab(DIYTabs.YOUR_ANDROID)
-            SettingsActivity::class.java.name ->
-                AppRoute.HomeTab(
-                    DIYTabs.SETTINGS,
-                    intent.getBooleanExtra("expand_permissions", false),
-                    intent.getStringExtra("highlight_setting"),
-                )
+
+
             else -> null
         }
     }
@@ -168,15 +148,10 @@ object AppRoutes {
                     else -> mainIntent(context).putExtra(EXTRA_NAV_TAB, route.tab.name)
                 }
             is AppRoute.TabPage -> mainIntent(context).putExtra(EXTRA_NAV_TAB, route.tab.name)
-            is AppRoute.AutomationEditor ->
-                Intent(context, AutomationEditorActivity::class.java).apply {
-                    route.automationId?.let { putExtra(AutomationEditorActivity.EXTRA_AUTOMATION_ID, it) }
-                    route.automationType?.let { putExtra(AutomationEditorActivity.EXTRA_AUTOMATION_TYPE, it) }
-                }
-            is AppRoute.ModeEditor ->
-                Intent(context, ModeEditorActivity::class.java).apply {
-                    route.modeId?.let { putExtra(ModeEditorActivity.EXTRA_MODE_ID, it) }
-                }
+            is AppRoute.AutomationEditor -> mainIntent(context)
+
+            is AppRoute.ModeEditor -> mainIntent(context)
+
             AppRoute.Home -> mainIntent(context)
         }
 

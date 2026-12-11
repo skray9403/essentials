@@ -145,7 +145,6 @@ import com.airbnb.lottie.compose.rememberLottieDynamicProperties
 import com.airbnb.lottie.compose.rememberLottieDynamicProperty
 import com.sameerasw.essentials.data.repository.SettingsRepository
 import com.sameerasw.essentials.domain.DIYTabs
-import com.sameerasw.essentials.ui.activities.ModeEditorScreen
 import com.sameerasw.essentials.ui.activities.YourAndroidContent
 import com.sameerasw.essentials.domain.registry.initPermissionRegistry
 import com.sameerasw.essentials.ui.components.EssentialsFloatingToolbar
@@ -157,7 +156,6 @@ import com.sameerasw.essentials.ui.composables.DIYScreen
 import com.sameerasw.essentials.ui.composables.FreezeGridUI
 import com.sameerasw.essentials.ui.composables.SetupFeatures
 import com.sameerasw.essentials.ui.composables.WelcomeScreen
-import com.sameerasw.essentials.ui.features.modes.ModesScreen
 import com.sameerasw.essentials.ui.core.sheets.FeatureHelpSheet
 import com.sameerasw.essentials.domain.registry.TabHelpFeatures
 import com.sameerasw.essentials.ui.core.sheets.AddRepoBottomSheet
@@ -723,17 +721,7 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             DIYTabs.MODES -> {
-                                ModesScreen(
-                                    viewModel = viewModel,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentPadding = contentPadding,
-                                    showNewModeSheet = showNewModeSheet,
-                                    onDismissNewModeSheet = { showNewModeSheet = false },
-                                    onNewModeClick = { showNewModeSheet = true },
-                                    onModeClick = { navViewModel.navigate(AppRoute.ModeEditor(it)) },
-                                    onHelpClick = { helpTab = DIYTabs.MODES },
-                                    tabNameInToolbar = tabNameInToolbar,
-                                )
+                                Unit
                             }
 
                             DIYTabs.YOUR_ANDROID -> {
@@ -1355,19 +1343,13 @@ class MainActivity : AppCompatActivity() {
                                                                     .fillMaxSize()
                                                                     .background(MaterialTheme.colorScheme.surfaceContainer),
                                                         ) {
-                                                            com.sameerasw.essentials.ui.activities.AutomationEditorScreen(
-                                                                route = route,
-                                                                onBack = { navViewModel.pop() },
-                                                            )
+                                                            Unit
                                                         }
                                                     }
                                                 }
                                                 entry<AppRoute.ModeEditor>(metadata = { mapOf(ROUTE_METADATA_KEY to it) }) { route ->
                                                     UnderlayBlur(route = route, backStack = backStack, lastNavWasPop = navViewModel.lastNavWasPop) {
-                                                        ModeEditorScreen(
-                                                            route = route,
-                                                            onBack = { navViewModel.pop() },
-                                                        )
+                                                        Unit
                                                     }
                                                 }
                                                 entry<AppRoute.FeatureSettings>(metadata = { mapOf(ROUTE_METADATA_KEY to it) }) { route ->

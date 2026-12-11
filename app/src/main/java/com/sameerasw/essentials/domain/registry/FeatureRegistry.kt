@@ -28,7 +28,6 @@ import com.sameerasw.essentials.domain.model.SearchSetting
 import com.sameerasw.essentials.domain.model.SystemShortcutsState
 import com.sameerasw.essentials.liveupdates.LiveUpdatesNotifier
 import com.sameerasw.essentials.ui.activities.PixelSearchbarSettingsActivity
-import com.sameerasw.essentials.ui.activities.WatermarkActivity
 import com.sameerasw.essentials.ui.features.consciousgate.CONSCIOUS_GATE_FEATURE_ID
 import com.sameerasw.essentials.ui.features.system.BACK_GESTURE_FEATURE_ID
 import com.sameerasw.essentials.utils.DeviceUtils
@@ -2661,7 +2660,7 @@ object FeatureRegistry {
                     context: Context,
                     viewModel: MainViewModel,
                 ) {
-                    context.startActivity(Intent(context, WatermarkActivity::class.java))
+                    // Watermark removed in Essentials Lite
                 }
             },
             object : Feature(

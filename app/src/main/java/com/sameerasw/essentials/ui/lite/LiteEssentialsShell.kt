@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,8 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GridView
@@ -43,9 +41,9 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,7 +75,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -93,18 +90,21 @@ import com.sameerasw.essentials.viewmodels.MainViewModel
 
 private enum class LiteDestination(
     val label: String,
+    val title: String,
     val icon: ImageVector,
 ) {
-    TWEAKS("Tweaks", Icons.Rounded.Tune),
-    TILES("Tiles", Icons.Rounded.GridView),
-    TOOLS("Tools", Icons.Rounded.Build),
-    SETTINGS("Settings", Icons.Rounded.Settings),
+    TWEAKS("Tweaks", "Essentials", Icons.Rounded.Tune),
+    OPTIMIZER("Optimize", "App optimizer", Icons.Rounded.Bolt),
+    TILES("Tiles", "Tiles & tools", Icons.Rounded.GridView),
+    SETTINGS("Settings", "Settings", Icons.Rounded.Settings),
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LiteEssentialsShell(
     viewModel: MainViewModel,
     onNavigate: (AppRoute) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var selectedDest by rememberSaveable { mutableStateOf(LiteDestination.TWEAKS) }
@@ -112,52 +112,41 @@ fun LiteEssentialsShell(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
-    val allAllowedFeatures =
-        remember(context) {
-            FeatureRegistry
-                .getFilteredFeatures(context, includeUnsupported = false, includeLegacy = false)
-                .filter { LiteFeaturePolicy.isLeafFeature(it) }
-        }
-
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    val allowedFeatures =
+        remember {
+            FeatureRegistry.ALL_FEATURES.filter {
+                LiteFeaturePolicy.isAllowed(it) && LiteFeaturePolicy.isLeafFeature(it)
+            }
+        }
+
+    val tweaksFeatures = remember(allowedFeatures) {
+        allowedFeatures.filter { LiteFeaturePolicy.sectionFor(it) == LiteFeaturePolicy.HubSection.TWEAKS }
+    }
+    val tilesFeatures = remember(allowedFeatures) {
+        allowedFeatures.filter { LiteFeaturePolicy.sectionFor(it) == LiteFeaturePolicy.HubSection.TILES }
+    }
+    val toolsFeatures = remember(allowedFeatures) {
+        allowedFeatures.filter { LiteFeaturePolicy.sectionFor(it) == LiteFeaturePolicy.HubSection.TOOLS }
+    }
+
+    val openFeature: (Feature) -> Unit = { feature ->
+        onNavigate(Destinations.featureRoute(feature.id))
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (useRail) {
-                WideNavigationRail(
-                    modifier = Modifier.fillMaxHeight(),
-                ) {
-                    LiteDestination.entries.forEach { dest ->
-                        WideNavigationRailItem(
-                            railExpanded = false,
-                            selected = selectedDest == dest,
-                            onClick = { selectedDest = dest },
-                            icon = { Icon(dest.icon, contentDescription = dest.label) },
-                            label = { Text(dest.label) },
-                        )
-                    }
-                }
-            }
-
+        val mainScaffold: @Composable (Modifier) -> Unit = { scaffoldModifier ->
             Scaffold(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                modifier = scaffoldModifier.nestedScroll(scrollBehavior.nestedScrollConnection),
                 containerColor = MaterialTheme.colorScheme.surface,
                 topBar = {
                     LargeFlexibleTopAppBar(
                         title = {
                             Text(
-                                text =
-                                    when (selectedDest) {
-                                        LiteDestination.TWEAKS -> "Essentials"
-                                        LiteDestination.TILES -> "Quick settings"
-                                        LiteDestination.TOOLS -> "Tools"
-                                        LiteDestination.SETTINGS -> "Settings"
-                                    },
+                                text = selectedDest.title,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -172,7 +161,7 @@ fun LiteEssentialsShell(
                                 ) {
                                     Icon(
                                         imageVector = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
-                                        contentDescription = if (searchOpen) "Close search" else "Search features",
+                                        contentDescription = if (searchOpen) "Close search" else "Search",
                                     )
                                 }
                             }
@@ -193,147 +182,160 @@ fun LiteEssentialsShell(
                             LiteDestination.entries.forEach { dest ->
                                 ShortNavigationBarItem(
                                     selected = selectedDest == dest,
-                                    onClick = { selectedDest = dest },
+                                    onClick = {
+                                        selectedDest = dest
+                                        if (dest == LiteDestination.SETTINGS) {
+                                            searchOpen = false
+                                            searchQuery = ""
+                                        }
+                                    },
                                     icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                    label = { Text(dest.label) },
+                                    label = { Text(dest.label, maxLines = 1) },
                                 )
                             }
                         }
                     }
                 },
             ) { innerPadding ->
-                Box(
+                Column(
                     modifier =
                         Modifier
                             .fillMaxSize()
                             .padding(innerPadding),
-                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Column(
-                        modifier =
-                            Modifier
-                                .fillMaxSize()
-                                .widthIn(max = 680.dp),
-                    ) {
-                        AnimatedVisibility(visible = searchOpen && selectedDest != LiteDestination.SETTINGS) {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                                placeholder = { Text("Search tweaks, tiles, tools") },
-                                singleLine = true,
-                                shape = RoundedCornerShape(28.dp),
-                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                                trailingIcon = {
-                                    if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Rounded.Close, contentDescription = "Clear")
-                                        }
+                    AnimatedVisibility(visible = searchOpen && selectedDest != LiteDestination.SETTINGS) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text("Search ${selectedDest.label.lowercase()}…") },
+                            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Clear search")
                                     }
-                                },
-                            )
-                        }
+                                }
+                            },
+                            singleLine = true,
+                            shape = CircleShape,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
 
-                        AnimatedContent(
-                            targetState = selectedDest,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "lite_dest_switch",
-                        ) { dest ->
-                            when (dest) {
-                                LiteDestination.TWEAKS ->
-                                    TweaksPane(
-                                        features =
-                                            allAllowedFeatures
-                                                .filter { LiteFeaturePolicy.sectionFor(it) == LiteFeaturePolicy.HubSection.TWEAKS }
-                                                .filter {
-                                                    selectedFilter == LiteFeaturePolicy.TweakFilter.ALL ||
-                                                        LiteFeaturePolicy.tweakFilterFor(it) == selectedFilter
-                                                }
-                                                .filterByQuery(searchQuery, context),
-                                        selectedFilter = selectedFilter,
-                                        onSelectFilter = { selectedFilter = it },
-                                        viewModel = viewModel,
-                                        onOpenFeature = { feature ->
-                                            onNavigate(Destinations.featureRoute(feature.id))
-                                        },
-                                    )
+                    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                    AnimatedContent(
+                        targetState = selectedDest,
+                        transitionSpec = { fadeIn(effectsSpec) togetherWith fadeOut(effectsSpec) },
+                        label = "lite_nav_content",
+                        modifier = Modifier.fillMaxSize(),
+                    ) { dest ->
+                        when (dest) {
+                            LiteDestination.TWEAKS -> {
+                                TweaksTabContent(
+                                    viewModel = viewModel,
+                                    features = tweaksFeatures,
+                                    selectedFilter = selectedFilter,
+                                    onFilterChange = { selectedFilter = it },
+                                    searchQuery = searchQuery,
+                                    onFeatureClick = openFeature,
+                                )
+                            }
 
-                                LiteDestination.TILES ->
-                                    TilesPane(
-                                        features =
-                                            allAllowedFeatures
-                                                .filter { LiteFeaturePolicy.sectionFor(it) == LiteFeaturePolicy.HubSection.TILES }
-                                                .filterByQuery(searchQuery, context),
-                                        viewModel = viewModel,
-                                        onOpenFeature = { feature ->
-                                            onNavigate(Destinations.featureRoute(feature.id))
-                                        },
-                                    )
+                            LiteDestination.OPTIMIZER -> {
+                                AppOptimizerTab(searchQuery = searchQuery)
+                            }
 
-                                LiteDestination.TOOLS ->
-                                    ToolsPane(
-                                        features =
-                                            allAllowedFeatures
-                                                .filter { LiteFeaturePolicy.sectionFor(it) == LiteFeaturePolicy.HubSection.TOOLS }
-                                                .filterByQuery(searchQuery, context),
-                                        viewModel = viewModel,
-                                        onOpenFeature = { feature ->
-                                            onNavigate(Destinations.featureRoute(feature.id))
-                                        },
-                                        onNavigate = onNavigate,
-                                    )
+                            LiteDestination.TILES -> {
+                                TilesAndToolsTabContent(
+                                    viewModel = viewModel,
+                                    tiles = tilesFeatures,
+                                    tools = toolsFeatures,
+                                    searchQuery = searchQuery,
+                                    onFeatureClick = openFeature,
+                                )
+                            }
 
-                                LiteDestination.SETTINGS ->
-                                    LiteSettingsPane(
-                                        viewModel = viewModel,
-                                        onOpenAdvancedSettings = {
-                                            onNavigate(AppRoute.TabPage(DIYTabs.SETTINGS))
-                                        },
-                                    )
+                            LiteDestination.SETTINGS -> {
+                                LiteSettingsTabContent(
+                                    viewModel = viewModel,
+                                    onOpenFullSettings = { onNavigate(AppRoute.Tab(DIYTabs.SETTINGS)) },
+                                )
                             }
                         }
                     }
                 }
             }
         }
+
+        if (useRail) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                WideNavigationRail(
+                    modifier = Modifier.fillMaxHeight(),
+                ) {
+                    LiteDestination.entries.forEach { dest ->
+                        WideNavigationRailItem(
+                            railExpanded = false,
+                            selected = selectedDest == dest,
+                            onClick = { selectedDest = dest },
+                            icon = { Icon(dest.icon, contentDescription = dest.label) },
+                            label = { Text(dest.label) },
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    mainScaffold(Modifier.widthIn(max = 760.dp).fillMaxSize())
+                }
+            }
+        } else {
+            mainScaffold(Modifier.fillMaxSize())
+        }
     }
 }
 
-private fun List<Feature>.filterByQuery(
-    query: String,
-    context: android.content.Context,
-): List<Feature> {
-    val trimmed = query.trim()
-    if (trimmed.isEmpty()) return this
-    return filter { feature ->
-        val rawTitle = runCatching { context.getString(feature.title) }.getOrDefault(feature.id)
-        val cleanTitle = LiteFeaturePolicy.conciseTitle(feature.id, rawTitle)
-        cleanTitle.contains(trimmed, ignoreCase = true) ||
-            feature.id.contains(trimmed, ignoreCase = true)
-    }
-}
-
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TweaksPane(
+private fun TweaksTabContent(
+    viewModel: MainViewModel,
     features: List<Feature>,
     selectedFilter: LiteFeaturePolicy.TweakFilter,
-    onSelectFilter: (LiteFeaturePolicy.TweakFilter) -> Unit,
-    viewModel: MainViewModel,
-    onOpenFeature: (Feature) -> Unit,
+    onFilterChange: (LiteFeaturePolicy.TweakFilter) -> Unit,
+    searchQuery: String,
+    onFeatureClick: (Feature) -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "readiness_hero") {
-            SystemReadinessHero(viewModel = viewModel)
+    val context = LocalContext.current
+    val filtered =
+        remember(features, selectedFilter, searchQuery) {
+            features.filter { feature ->
+                val matchesFilter =
+                    selectedFilter == LiteFeaturePolicy.TweakFilter.ALL ||
+                        LiteFeaturePolicy.tweakFilterFor(feature) == selectedFilter
+                val title = context.getString(feature.title)
+                val matchesSearch =
+                    searchQuery.isBlank() ||
+                        title.contains(searchQuery, ignoreCase = true) ||
+                        feature.id.contains(searchQuery, ignoreCase = true)
+                matchesFilter && matchesSearch
+            }
         }
 
-        item(key = "filter_group") {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "readiness_card") {
+            SystemReadinessHeroCard(viewModel = viewModel)
+        }
+
+        item(key = "tweak_filters") {
             Row(
                 modifier =
                     Modifier
@@ -343,256 +345,234 @@ private fun TweaksPane(
             ) {
                 val filters = LiteFeaturePolicy.TweakFilter.entries
                 filters.forEachIndexed { index, filter ->
-                    val shapes =
-                        when (index) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            filters.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        }
                     ToggleButton(
                         checked = selectedFilter == filter,
-                        onCheckedChange = { onSelectFilter(filter) },
-                        shapes = shapes,
+                        onCheckedChange = { onFilterChange(filter) },
+                        shapes =
+                            when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                filters.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
                     ) {
-                        Text(filter.label, maxLines = 1)
+                        Text(filter.label)
                     }
                 }
             }
         }
 
         item(key = "tweaks_header") {
-            SectionHeading(title = "System tweaks", count = features.size)
+            SectionHeadingRow(title = "System tweaks", count = filtered.size)
         }
 
-        itemsIndexed(features, key = { _, f -> f.id }) { index, feature ->
-            SegmentedFeatureRow(
+        itemsIndexed(
+            items = filtered,
+            key = { _, feature -> feature.id },
+        ) { index, feature ->
+            ExpressiveFeatureRow(
                 feature = feature,
-                index = index,
-                count = features.size,
                 viewModel = viewModel,
-                onClick = { onOpenFeature(feature) },
+                shape = segmentedItemShape(index, filtered.size),
+                onClick = { onFeatureClick(feature) },
             )
         }
 
-        item(key = "bottom_spacer") {
-            Spacer(modifier = Modifier.height(24.dp))
-        }
+        item(key = "tweaks_spacer") { Spacer(Modifier.height(16.dp)) }
     }
 }
 
 @Composable
-private fun TilesPane(
-    features: List<Feature>,
+private fun TilesAndToolsTabContent(
     viewModel: MainViewModel,
-    onOpenFeature: (Feature) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        item(key = "tiles_header") {
-            Box(modifier = Modifier.padding(bottom = 10.dp)) {
-                SectionHeading(title = "Quick settings tiles", count = features.size)
-            }
-        }
-
-        itemsIndexed(features, key = { _, f -> f.id }) { index, feature ->
-            SegmentedFeatureRow(
-                feature = feature,
-                index = index,
-                count = features.size,
-                viewModel = viewModel,
-                onClick = { onOpenFeature(feature) },
-            )
-        }
-
-        item(key = "tiles_bottom_spacer") {
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun ToolsPane(
-    features: List<Feature>,
-    viewModel: MainViewModel,
-    onOpenFeature: (Feature) -> Unit,
-    onNavigate: (AppRoute) -> Unit,
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        item(key = "automation_shortcuts") {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilledTonalButton(
-                    onClick = { onNavigate(AppRoute.TabPage(DIYTabs.DIY)) },
-                    modifier = Modifier.weight(1f),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Automations", maxLines = 1)
-                }
-                FilledTonalButton(
-                    onClick = { onNavigate(AppRoute.TabPage(DIYTabs.MODES)) },
-                    modifier = Modifier.weight(1f),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Modes", maxLines = 1)
-                }
-            }
-        }
-
-        item(key = "tools_header") {
-            Box(modifier = Modifier.padding(bottom = 10.dp)) {
-                SectionHeading(title = "Tools and sync", count = features.size)
-            }
-        }
-
-        itemsIndexed(features, key = { _, f -> f.id }) { index, feature ->
-            SegmentedFeatureRow(
-                feature = feature,
-                index = index,
-                count = features.size,
-                viewModel = viewModel,
-                onClick = { onOpenFeature(feature) },
-            )
-        }
-
-        item(key = "tools_bottom_spacer") {
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun LiteSettingsPane(
-    viewModel: MainViewModel,
-    onOpenAdvancedSettings: () -> Unit,
+    tiles: List<Feature>,
+    tools: List<Feature>,
+    searchQuery: String,
+    onFeatureClick: (Feature) -> Unit,
 ) {
     val context = LocalContext.current
-    val pitchBlack by viewModel.isPitchBlackThemeEnabled
+    val filteredTiles =
+        remember(tiles, searchQuery) {
+            tiles.filter { f ->
+                searchQuery.isBlank() ||
+                    context.getString(f.title).contains(searchQuery, ignoreCase = true) ||
+                    f.id.contains(searchQuery, ignoreCase = true)
+            }
+        }
+    val filteredTools =
+        remember(tools, searchQuery) {
+            tools.filter { f ->
+                searchQuery.isBlank() ||
+                    context.getString(f.title).contains(searchQuery, ignoreCase = true) ||
+                    f.id.contains(searchQuery, ignoreCase = true)
+            }
+        }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (filteredTiles.isNotEmpty()) {
+            item(key = "tiles_header") {
+                SectionHeadingRow(title = "Quick settings tiles", count = filteredTiles.size)
+            }
+            itemsIndexed(
+                items = filteredTiles,
+                key = { _, f -> "tile_${f.id}" },
+            ) { index, feature ->
+                ExpressiveFeatureRow(
+                    feature = feature,
+                    viewModel = viewModel,
+                    shape = segmentedItemShape(index, filteredTiles.size),
+                    onClick = { onFeatureClick(feature) },
+                )
+            }
+        }
+
+        if (filteredTools.isNotEmpty()) {
+            item(key = "tools_header") {
+                Spacer(Modifier.height(4.dp))
+                SectionHeadingRow(title = "Utilities", count = filteredTools.size)
+            }
+            itemsIndexed(
+                items = filteredTools,
+                key = { _, f -> "tool_${f.id}" },
+            ) { index, feature ->
+                ExpressiveFeatureRow(
+                    feature = feature,
+                    viewModel = viewModel,
+                    shape = segmentedItemShape(index, filteredTools.size),
+                    onClick = { onFeatureClick(feature) },
+                )
+            }
+        }
+
+        item(key = "tiles_spacer") { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun LiteSettingsTabContent(
+    viewModel: MainViewModel,
+    onOpenFullSettings: () -> Unit,
+) {
+    val context = LocalContext.current
+    val isPitchBlack by viewModel.isPitchBlackThemeEnabled
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "settings_readiness") {
-            SystemReadinessHero(viewModel = viewModel)
+            SystemReadinessHeroCard(viewModel = viewModel)
         }
 
-        item(key = "appearance_heading") {
-            SectionHeading(title = "Appearance", count = null)
+        item(key = "settings_appearance_heading") {
+            SectionHeadingRow(title = "Appearance", count = null)
         }
 
-        item(key = "pitch_black_row") {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(role = Role.Switch) {
-                            viewModel.setPitchBlackThemeEnabled(!pitchBlack, context)
-                        },
-            ) {
-                Row(
+        item(key = "settings_appearance_group") {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Surface(
+                    shape = segmentedItemShape(0, 2),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                            .clip(segmentedItemShape(0, 2))
+                            .clickable { viewModel.setPitchBlackThemeEnabled(!isPitchBlack, context) },
                 ) {
-                    Text(
-                        text = "Pitch-black dark theme",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = pitchBlack,
-                        onCheckedChange = null,
-                    )
-                }
-            }
-        }
-
-        item(key = "advanced_settings_btn") {
-            FilledTonalButton(
-                onClick = onOpenAdvancedSettings,
-                modifier = Modifier.fillMaxWidth(),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text("Open backup and app settings")
-            }
-        }
-
-        item(key = "lite_profile_badge") {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Column {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
                         Text(
-                            text = "Essentials Lite",
-                            style = MaterialTheme.typography.titleSmall,
+                            text = "Pitch-black dark theme",
+                            style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
+                        Switch(
+                            checked = isPitchBlack,
+                            onCheckedChange = null,
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = segmentedItemShape(1, 2),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(segmentedItemShape(1, 2))
+                            .clickable { onOpenFullSettings() },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
                         Text(
-                            text = "Tier 1 & 2 only · No accessibility service · No overlays",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = "Backup and app settings",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
             }
         }
+
+        item(key = "settings_about") {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "Essentials Lite",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Zero blur · Zero accessibility service · Zero overlays · Zero background jobs",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SystemReadinessHero(viewModel: MainViewModel) {
+private fun SystemReadinessHeroCard(viewModel: MainViewModel) {
     val context = LocalContext.current
-    val shizukuGranted by viewModel.isShizukuPermissionGranted
-    val shizukuAvailable by viewModel.isShizukuAvailable
-    val secureGranted by viewModel.isWriteSecureSettingsEnabled
-    val notifGranted by viewModel.isNotificationListenerEnabled
-    val rootGranted by viewModel.isRootPermissionGranted
-
-    val allReady = (shizukuGranted || rootGranted) && secureGranted && notifGranted
-    val containerColor =
-        if (allReady) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.primaryContainer
-    val contentColor =
-        if (allReady) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
+    val hasSecure by viewModel.isWriteSecureSettingsEnabled
+    val hasShizuku by viewModel.isShizukuPermissionGranted
+    val hasNotif by viewModel.isNotificationListenerEnabled
+    val allReady = hasSecure && hasShizuku && hasNotif
 
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = containerColor,
-        contentColor = contentColor,
+        color =
+            if (allReady) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
+        contentColor =
+            if (allReady) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -604,62 +584,39 @@ private fun SystemReadinessHero(viewModel: MainViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
-                    imageVector = if (allReady) Icons.Rounded.CheckCircle else Icons.Rounded.Terminal,
+                    imageVector = if (allReady) Icons.Rounded.CheckCircle else Icons.Rounded.VerifiedUser,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
                     text = if (allReady) "System access ready" else "System access",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
 
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                StatusChip(label = "Secure settings", active = secureGranted)
-                StatusChip(label = if (rootGranted) "Root" else "Shizuku", active = shizukuGranted || rootGranted)
-                StatusChip(label = "Notifications", active = notifGranted)
+                ReadinessPill("Secure settings", hasSecure, Icons.Rounded.VerifiedUser)
+                ReadinessPill("Shizuku", hasShizuku, Icons.Rounded.Terminal)
+                ReadinessPill("Notifications", hasNotif, Icons.Rounded.NotificationsActive)
             }
 
             if (!allReady) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (!shizukuGranted && !rootGranted) {
-                        Button(
-                            onClick = {
-                                if (shizukuAvailable) {
-                                    viewModel.requestShizukuPermission()
-                                } else {
-                                    Toast.makeText(context, "Start Shizuku first", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            shapes = ButtonDefaults.shapes(),
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!hasShizuku) {
+                        FilledTonalButton(
+                            onClick = { viewModel.requestShizukuPermission() },
                         ) {
                             Text("Connect Shizuku")
                         }
                     }
-                    if (!secureGranted && (shizukuGranted || rootGranted)) {
-                        Button(
-                            onClick = {
-                                val ok = viewModel.grantWriteSecureSettingsWithShizuku(context)
-                                viewModel.check(context)
-                                Toast.makeText(
-                                    context,
-                                    if (ok) "Secure settings granted" else "Grant failed",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text("Grant secure settings")
-                        }
-                    }
-                    if (!notifGranted) {
+                    if (!hasNotif) {
                         FilledTonalButton(
                             onClick = {
                                 runCatching {
@@ -669,10 +626,7 @@ private fun SystemReadinessHero(viewModel: MainViewModel) {
                                     )
                                 }
                             },
-                            shapes = ButtonDefaults.shapes(),
                         ) {
-                            Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
                             Text("Allow notifications")
                         }
                     }
@@ -683,21 +637,22 @@ private fun SystemReadinessHero(viewModel: MainViewModel) {
 }
 
 @Composable
-private fun StatusChip(
+private fun ReadinessPill(
     label: String,
-    active: Boolean,
+    ready: Boolean,
+    icon: ImageVector,
 ) {
     Surface(
         shape = CircleShape,
         color =
-            if (active) {
-                MaterialTheme.colorScheme.secondaryContainer
+            if (ready) {
+                MaterialTheme.colorScheme.surface
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLowest
+                MaterialTheme.colorScheme.surfaceContainerHighest
             },
         contentColor =
-            if (active) {
-                MaterialTheme.colorScheme.onSecondaryContainer
+            if (ready) {
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             },
@@ -707,23 +662,14 @@ private fun StatusChip(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            if (active) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-            )
+            Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
-private fun SectionHeading(
+private fun SectionHeadingRow(
     title: String,
     count: Int?,
 ) {
@@ -731,52 +677,40 @@ private fun SectionHeading(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp)
-                .semantics { heading() },
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.semantics { heading() },
         )
         if (count != null) {
             Text(
                 text = count.toString(),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
 }
 
-private fun segmentedShape(
-    index: Int,
-    count: Int,
-): Shape =
-    when {
-        count <= 1 -> RoundedCornerShape(16.dp)
-        index == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-        index == count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
-        else -> RoundedCornerShape(4.dp)
-    }
-
 @Composable
-private fun SegmentedFeatureRow(
+private fun ExpressiveFeatureRow(
     feature: Feature,
-    index: Int,
-    count: Int,
     viewModel: MainViewModel,
+    shape: Shape,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val rawTitle = stringResource(feature.title)
     val title = remember(feature.id, rawTitle) { LiteFeaturePolicy.conciseTitle(feature.id, rawTitle) }
-    val enabled = feature.isEnabled(viewModel)
-    val toggleEnabled = feature.isToggleEnabled(viewModel, context)
     val badge = remember(feature.id) { LiteFeaturePolicy.shortTierBadge(feature) }
-    val shape = segmentedShape(index, count)
+    val isEnabled = feature.isEnabled(viewModel)
+    val canToggle = feature.isToggleEnabled(viewModel, context)
 
     Surface(
         shape = shape,
@@ -784,38 +718,26 @@ private fun SegmentedFeatureRow(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .padding(vertical = 1.dp)
                 .clip(shape)
                 .clickable(onClick = onClick),
     ) {
         Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(
-                shape = CircleShape,
-                color =
-                    if (enabled) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                contentColor =
-                    if (enabled) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.size(40.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(id = feature.iconRes),
+                        painter = painterResource(feature.iconRes),
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
@@ -831,10 +753,10 @@ private fun SegmentedFeatureRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (badge != null) {
+                if (!badge.isNullOrBlank()) {
                     Text(
                         text = badge,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
@@ -843,13 +765,25 @@ private fun SegmentedFeatureRow(
 
             if (feature.showToggle) {
                 Switch(
-                    checked = enabled,
-                    enabled = toggleEnabled,
+                    checked = isEnabled,
+                    enabled = canToggle,
                     onCheckedChange = { checked ->
-                        feature.onToggle(viewModel, context, checked)
+                        if (canToggle) {
+                            feature.onToggle(viewModel, context, checked)
+                        } else {
+                            Toast.makeText(context, "Grant required access first", Toast.LENGTH_SHORT).show()
+                        }
                     },
                 )
             }
         }
     }
 }
+
+private fun segmentedItemShape(index: Int, count: Int): Shape =
+    when {
+        count <= 1 -> RoundedCornerShape(16.dp)
+        index == 0 -> RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
+        index == count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+        else -> RoundedCornerShape(4.dp)
+    }

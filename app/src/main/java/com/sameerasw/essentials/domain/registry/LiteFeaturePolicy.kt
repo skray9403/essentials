@@ -62,6 +62,28 @@ object LiteFeaturePolicy {
             // Group headers that only existed to wrap excluded features
             "Widgets",
             "Security",
+            // Hard-deleted modules (user requested)
+            "Automations",
+            "Modes",
+            "Watch",
+            "Calendar Sync",
+            "Lock from Watch",
+            "Watch Controls",
+            "Watchface",
+            "Complications",
+            "Watch eSIM Installer",
+            "Sync sound mode",
+            "Sync location reached status",
+            "Location reached",
+            "Watermark",
+            "System Keyboard",
+            "Batteries",
+            "L",
+            "Hilight",
+            "Hilight notifications",
+            "Hilight live progress",
+            "App updates",
+            "Battery notification tile",
         )
 
     private val EXCLUDED_PERMISSIONS: Set<String> =

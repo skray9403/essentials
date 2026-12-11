@@ -25,7 +25,6 @@ import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import com.sameerasw.essentials.domain.controller.ZenModeController
-import com.sameerasw.essentials.ui.activities.ModeEditorActivity
 import com.sameerasw.essentials.utils.ShizukuUtils
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
@@ -380,7 +379,7 @@ object ModesController {
             .setEnabled(mode.isEnabled)
             .build()
 
-    private fun configurationActivity(context: Context) = ComponentName(context, ModeEditorActivity::class.java)
+    private fun configurationActivity(context: Context) = ComponentName(context, com.sameerasw.essentials.MainActivity::class.java)
 
     private fun notificationManager(context: Context) = context.getSystemService(NotificationManager::class.java)
 }

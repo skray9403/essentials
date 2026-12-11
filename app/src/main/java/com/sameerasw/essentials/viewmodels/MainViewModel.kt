@@ -80,7 +80,6 @@ import com.sameerasw.essentials.domain.model.Snippet
 import com.sameerasw.essentials.domain.model.SystemShortcutsState
 import com.sameerasw.essentials.domain.model.UpdateInfo
 import com.sameerasw.essentials.domain.registry.SearchRegistry
-import com.sameerasw.essentials.services.AppUpdateWorker
 import com.sameerasw.essentials.services.CaffeinateWakeLockService
 import com.sameerasw.essentials.services.DailyWallpaperWorker
 import com.sameerasw.essentials.services.LiveWallpaperService
@@ -548,6 +547,7 @@ class MainViewModel : ViewModel() {
     val lockScreenClockWidth = mutableIntStateOf(116)
     val lockScreenClockGrade = mutableIntStateOf(0)
     val lockScreenClockRoundness = mutableIntStateOf(100)
+    val lockScreenClockSlant = mutableIntStateOf(0)
     val lockScreenClockColorTone = mutableIntStateOf(75)
     val lockScreenClockSelectedColorId = mutableStateOf("DEFAULT")
     val lockScreenClockSeedColor = mutableIntStateOf(0)
@@ -5144,6 +5144,28 @@ class MainViewModel : ViewModel() {
      * @param clockId [String] Target clock id.
      * @param context [Context] Target context.
      */
+    fun setLockScreenClockSlant(
+        slant: Int,
+        context: Context,
+    ) {
+        lockScreenClockSlant.intValue = slant.coerceIn(-10, 0)
+        setLockScreenClockId(lockScreenClockId.value ?: "DIGITAL_CLOCK_FLEX", context)
+    }
+
+    fun applyLockScreenClockPreset(
+        weight: Int,
+        width: Int,
+        roundness: Int,
+        slant: Int,
+        context: Context,
+    ) {
+        lockScreenClockWeight.intValue = weight.coerceIn(100, 1000)
+        lockScreenClockWidth.intValue = width.coerceIn(25, 200)
+        lockScreenClockRoundness.intValue = roundness.coerceIn(0, 100)
+        lockScreenClockSlant.intValue = slant.coerceIn(-10, 0)
+        setLockScreenClockId("DIGITAL_CLOCK_FLEX", context)
+    }
+
     fun setLockScreenClockId(
         clockId: String,
         context: Context,
@@ -5151,9 +5173,9 @@ class MainViewModel : ViewModel() {
         val timestamp = System.currentTimeMillis()
         val json =
             if (lockScreenClockSelectedColorId.value == "DEFAULT") {
-                "{\"clockId\":\"$clockId\",\"metadata\":{\"metadataSelectedColorId\":\"DEFAULT\",\"metadataColorToneProgress\":${lockScreenClockColorTone.intValue},\"appliedTimestamp\":$timestamp},\"axes\":[{\"key\":\"wght\",\"value\":${lockScreenClockWeight.intValue}},{\"key\":\"wdth\",\"value\":${lockScreenClockWidth.intValue}},{\"key\":\"ROND\",\"value\":${lockScreenClockRoundness.intValue}}]}"
+                "{\"clockId\":\"$clockId\",\"metadata\":{\"metadataSelectedColorId\":\"DEFAULT\",\"metadataColorToneProgress\":${lockScreenClockColorTone.intValue},\"appliedTimestamp\":$timestamp},\"axes\":[{\"key\":\"wght\",\"value\":${lockScreenClockWeight.intValue}},{\"key\":\"wdth\",\"value\":${lockScreenClockWidth.intValue}},{\"key\":\"ROND\",\"value\":${lockScreenClockRoundness.intValue}},{\"key\":\"slnt\",\"value\":${lockScreenClockSlant.intValue}}]}"
             } else {
-                "{\"clockId\":\"$clockId\",\"seedColor\":${lockScreenClockSeedColor.intValue},\"metadata\":{\"metadataSelectedColorId\":\"${lockScreenClockSelectedColorId.value}\",\"metadataColorToneProgress\":${lockScreenClockColorTone.intValue},\"appliedTimestamp\":$timestamp},\"axes\":[{\"key\":\"wght\",\"value\":${lockScreenClockWeight.intValue}},{\"key\":\"wdth\",\"value\":${lockScreenClockWidth.intValue}},{\"key\":\"ROND\",\"value\":${lockScreenClockRoundness.intValue}}]}"
+                "{\"clockId\":\"$clockId\",\"seedColor\":${lockScreenClockSeedColor.intValue},\"metadata\":{\"metadataSelectedColorId\":\"${lockScreenClockSelectedColorId.value}\",\"metadataColorToneProgress\":${lockScreenClockColorTone.intValue},\"appliedTimestamp\":$timestamp},\"axes\":[{\"key\":\"wght\",\"value\":${lockScreenClockWeight.intValue}},{\"key\":\"wdth\",\"value\":${lockScreenClockWidth.intValue}},{\"key\":\"ROND\",\"value\":${lockScreenClockRoundness.intValue}},{\"key\":\"slnt\",\"value\":${lockScreenClockSlant.intValue}}]}"
             }
         val command = "settings put secure lock_screen_custom_clock_face '$json'"
         var success = false
@@ -10929,25 +10951,7 @@ class MainViewModel : ViewModel() {
     private fun schedulePeriodicWallpaperCheck(context: Context) = DailyWallpaperWorker.schedulePeriodic(context)
 
     private fun schedulePeriodicAppUpdateCheck(context: Context) {
-        val constraints =
-            androidx.work.Constraints
-                .Builder()
-                .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
-                .build()
-
-        val workRequest =
-            androidx.work
-                .PeriodicWorkRequestBuilder<AppUpdateWorker>(
-                    12,
-                    java.util.concurrent.TimeUnit.HOURS,
-                ).setConstraints(constraints)
-                .build()
-
-        androidx.work.WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "app_update_check_work",
-            androidx.work.ExistingPeriodicWorkPolicy.KEEP,
-            workRequest,
-        )
+        androidx.work.WorkManager.getInstance(context).cancelUniqueWork("app_update_check_work")
     }
 
     private fun cancelPeriodicWallpaperCheck(context: Context) {
