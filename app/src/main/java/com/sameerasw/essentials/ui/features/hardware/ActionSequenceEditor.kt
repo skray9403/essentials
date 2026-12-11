@@ -58,11 +58,6 @@ import com.sameerasw.essentials.ui.core.sheets.HilightEffectSettingsSheet
 import com.sameerasw.essentials.ui.core.sheets.ScreenOffSettingsSheet
 import com.sameerasw.essentials.ui.core.sheets.OpenActivityPicker
 import com.sameerasw.essentials.ui.core.sheets.SingleAppSelectionSheet
-import com.sameerasw.essentials.ui.core.sheets.WaitSettingsSheet
-import com.sameerasw.essentials.ui.core.sheets.SendNotificationSettingsSheet
-import com.sameerasw.essentials.ui.core.sheets.formatWait
-import com.sameerasw.essentials.ui.core.sheets.ChargingModeSettingsSheet
-import com.sameerasw.essentials.ui.core.sheets.NotificationLightingActionSheet
 import com.sameerasw.essentials.ui.core.sheets.OverlayControlSettingsSheet
 import com.sameerasw.essentials.ui.core.sheets.SoundModeSettingsSheet
 import com.sameerasw.essentials.ui.features.apps.sheets.KeyboardSelectionSheet
@@ -870,4 +865,4 @@ private fun CircleToSearchMethodCard(
 private fun hasActionSettings(action: Action): Boolean =
     action.isConfigurable || action is Action.ToggleFlashlight || action is Action.LikeCurrentSong
 
-private fun formatWait(ms: Long): String = "${ms}ms"
+private fun formatWait(ms: Int): String = "${ms}ms"
