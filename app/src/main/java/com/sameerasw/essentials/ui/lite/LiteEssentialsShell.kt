@@ -259,21 +259,29 @@ fun LiteEssentialsShell(
                                             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
                                             modifier = Modifier.weight(1f),
                                         ) {
-                                            Text("ART apps")
+                                            Text("ART", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         ToggleButton(
                                             checked = subTab == 1,
                                             onCheckedChange = { subTab = 1 },
+                                            shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text("Audio", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        ToggleButton(
+                                            checked = subTab == 2,
+                                            onCheckedChange = { subTab = 2 },
                                             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                                             modifier = Modifier.weight(1f),
                                         ) {
-                                            Text("Audio & Doze")
+                                            Text("Island & Bar", maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                     }
-                                    if (subTab == 0) {
-                                        AppOptimizerTab(searchQuery = searchQuery, modifier = Modifier.weight(1f))
-                                    } else {
-                                        AudioPowerLabTab(modifier = Modifier.weight(1f))
+                                    when (subTab) {
+                                        0 -> AppOptimizerTab(searchQuery = searchQuery, modifier = Modifier.weight(1f))
+                                        1 -> AudioPowerLabTab(modifier = Modifier.weight(1f))
+                                        else -> LiteOverlayLabTab(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }

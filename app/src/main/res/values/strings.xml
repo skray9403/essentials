@@ -4310,4 +4310,5 @@
     <string name="deep_link_unsupported">This link isn\'t supported by this version of Essentials</string>
     <string name="action_copy_link">Copy link</string>
     <string name="action_set_value">Set value</string>
+    <string name="lite_overlay_a11y_desc">Zero-event overlay service for Essentials Lite Dynamic Island and status-bar tap zones. Does not read screen content or intercept app events.</string>
 </resources>
