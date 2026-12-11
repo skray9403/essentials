@@ -1,15 +1,21 @@
 package com.sameerasw.essentials.services.lite
 
 import android.accessibilityservice.AccessibilityService
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.UiModeManager
+import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraCharacteristics
@@ -36,14 +42,18 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import com.sameerasw.essentials.R
 import com.sameerasw.essentials.services.NotificationListener
 import com.sameerasw.essentials.services.tiles.MobileDataNetworkController
+import com.sameerasw.essentials.services.tiles.WirelessAdbController
 import com.sameerasw.essentials.ui.lite.AudioPowerLabController
+import com.sameerasw.essentials.utils.ShellUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -53,11 +63,9 @@ import java.lang.ref.WeakReference
 
 /**
  * Ultra-light zero-event AccessibilityService hosting:
- * 1. Event-driven native-View Dynamic Island (detached from WindowManager when idle)
- * 2. Left / Center / Right status-bar tap zones (single / double / long press + shade swipe-down)
- *
- * Configured with accessibilityEventTypes="0" and canRetrieveWindowContent="false"
- * so it never inspects app UI trees or adds scroll overhead.
+ * 1. Event-driven native-View Dynamic Island (detached when idle)
+ * 2. Native Canvas Camera Ring Progress Bar (detached when idle)
+ * 3. Left / Center / Right status-bar tap zones (single / double / long + shade swipe)
  */
 class LiteOverlayAccessibilityService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -74,6 +82,12 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
     private var islandExpanded = false
     private var islandMediaActive = false
     private val hideIslandRunnable = Runnable { hideIslandAnimated() }
+
+    // Camera Ring Progress Bar (attached ONLY while charging / volume / preview)
+    private var cameraRingView: CameraRingView? = null
+    private var cameraRingAnimator: ValueAnimator? = null
+    private var lastChargingPct: Int = -1
+    private val hideRingRunnable = Runnable { detachCameraRing() }
 
     // Media session tracking (event-driven, zero polling)
     private var mediaSessionManager: MediaSessionManager? = null
@@ -100,40 +114,74 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
     private val systemReceiver =
         object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                if (!LiteOverlayPrefs.isIslandEnabled(this@LiteOverlayAccessibilityService)) return
-                when (intent?.action) {
+                val action = intent?.action ?: return
+                val svc = this@LiteOverlayAccessibilityService
+
+                when (action) {
+                    Intent.ACTION_BATTERY_CHANGED -> {
+                        if (!LiteOverlayPrefs.isCameraRingEnabled(svc) || !LiteOverlayPrefs.isCameraRingOnCharge(svc)) {
+                            return
+                        }
+                        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                        val charging =
+                            status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                                status == BatteryManager.BATTERY_STATUS_FULL
+                        if (!charging) {
+                            if (lastChargingPct != -1) {
+                                lastChargingPct = -1
+                                detachCameraRing()
+                            }
+                            return
+                        }
+                        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                        val pct = ((level * 100f) / scale).toInt().coerceIn(0, 100)
+                        if (pct != lastChargingPct || cameraRingView == null) {
+                            lastChargingPct = pct
+                            showCameraRing(progress = pct / 100f, autoHideMs = 0L)
+                        }
+                    }
+
                     Intent.ACTION_POWER_CONNECTED -> {
-                        if (!LiteOverlayPrefs.isIslandChargingEnabled(this@LiteOverlayAccessibilityService)) return
                         val bm = getSystemService(BatteryManager::class.java)
                         val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
-                        val title = if (pct in 0..100) "Charging · $pct%" else "Charging"
-                        showIslandPill(
-                            title = title,
-                            subtitle = "Power connected",
-                            iconRes = R.drawable.rounded_bolt_24,
-                            art = null,
-                            isMedia = false,
-                            autoHideMs = 3500L,
-                        )
+                        if (LiteOverlayPrefs.isCameraRingEnabled(svc) && LiteOverlayPrefs.isCameraRingOnCharge(svc) && pct in 0..100) {
+                            lastChargingPct = pct
+                            showCameraRing(progress = pct / 100f, autoHideMs = 0L)
+                        }
+                        if (LiteOverlayPrefs.isIslandEnabled(svc) && LiteOverlayPrefs.isIslandChargingEnabled(svc)) {
+                            val title = if (pct in 0..100) "Charging · $pct%" else "Charging"
+                            showIslandPill(
+                                title = title,
+                                subtitle = "Power connected",
+                                iconRes = R.drawable.rounded_bolt_24,
+                                art = null,
+                                isMedia = false,
+                                autoHideMs = configuredTransientHideMs(3500L),
+                            )
+                        }
                     }
 
                     Intent.ACTION_POWER_DISCONNECTED -> {
-                        if (!LiteOverlayPrefs.isIslandChargingEnabled(this@LiteOverlayAccessibilityService)) return
-                        val bm = getSystemService(BatteryManager::class.java)
-                        val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
-                        val title = if (pct in 0..100) "Unplugged · $pct%" else "Unplugged"
-                        showIslandPill(
-                            title = title,
-                            subtitle = null,
-                            iconRes = R.drawable.rounded_bolt_24,
-                            art = null,
-                            isMedia = false,
-                            autoHideMs = 2200L,
-                        )
+                        lastChargingPct = -1
+                        detachCameraRing()
+                        if (LiteOverlayPrefs.isIslandEnabled(svc) && LiteOverlayPrefs.isIslandChargingEnabled(svc)) {
+                            val bm = getSystemService(BatteryManager::class.java)
+                            val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                            val title = if (pct in 0..100) "Unplugged · $pct%" else "Unplugged"
+                            showIslandPill(
+                                title = title,
+                                subtitle = null,
+                                iconRes = R.drawable.rounded_bolt_24,
+                                art = null,
+                                isMedia = false,
+                                autoHideMs = configuredTransientHideMs(2200L),
+                            )
+                        }
                     }
 
                     AudioManager.RINGER_MODE_CHANGED_ACTION -> {
-                        if (!LiteOverlayPrefs.isIslandRingerEnabled(this@LiteOverlayAccessibilityService)) return
+                        if (!LiteOverlayPrefs.isIslandEnabled(svc) || !LiteOverlayPrefs.isIslandRingerEnabled(svc)) return
                         val am = getSystemService(AudioManager::class.java) ?: return
                         val label =
                             when (am.ringerMode) {
@@ -147,8 +195,72 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                             iconRes = R.drawable.rounded_notifications_24,
                             art = null,
                             isMedia = false,
-                            autoHideMs = 2000L,
+                            autoHideMs = configuredTransientHideMs(2000L),
                         )
+                    }
+
+                    BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                        if (!LiteOverlayPrefs.isIslandEnabled(svc) || !LiteOverlayPrefs.isIslandBluetoothEnabled(svc)) return
+                        val dev =
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                            } else {
+                                @Suppress("DEPRECATION")
+                                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                            }
+                        val name = runCatching { dev?.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Bluetooth device"
+                        showIslandPill(
+                            title = name,
+                            subtitle = "Connected",
+                            iconRes = R.drawable.rounded_bolt_24,
+                            art = null,
+                            isMedia = false,
+                            autoHideMs = configuredTransientHideMs(3000L),
+                        )
+                    }
+
+                    BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                        if (!LiteOverlayPrefs.isIslandEnabled(svc) || !LiteOverlayPrefs.isIslandBluetoothEnabled(svc)) return
+                        val dev =
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                            } else {
+                                @Suppress("DEPRECATION")
+                                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                            }
+                        val name = runCatching { dev?.name }.getOrNull()?.takeIf { it.isNotBlank() } ?: "Bluetooth device"
+                        showIslandPill(
+                            title = name,
+                            subtitle = "Disconnected",
+                            iconRes = R.drawable.rounded_bolt_24,
+                            art = null,
+                            isMedia = false,
+                            autoHideMs = configuredTransientHideMs(2200L),
+                        )
+                    }
+
+                    AudioManager.ACTION_HEADSET_PLUG -> {
+                        if (!LiteOverlayPrefs.isIslandEnabled(svc) || !LiteOverlayPrefs.isIslandHeadsetEnabled(svc)) return
+                        val plugged = intent.getIntExtra("state", 0) == 1
+                        val name = intent.getStringExtra("name")?.takeIf { it.isNotBlank() } ?: "Wired / USB audio"
+                        showIslandPill(
+                            title = name,
+                            subtitle = if (plugged) "Audio connected" else "Audio unplugged",
+                            iconRes = R.drawable.rounded_bolt_24,
+                            art = null,
+                            isMedia = false,
+                            autoHideMs = configuredTransientHideMs(2500L),
+                        )
+                    }
+
+                    "android.media.VOLUME_CHANGED_ACTION" -> {
+                        if (!LiteOverlayPrefs.isCameraRingEnabled(svc) || !LiteOverlayPrefs.isCameraRingOnVolume(svc)) return
+                        val am = getSystemService(AudioManager::class.java) ?: return
+                        val stream = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", AudioManager.STREAM_MUSIC)
+                        if (stream != AudioManager.STREAM_MUSIC && stream != AudioManager.STREAM_RING) return
+                        val max = am.getStreamMaxVolume(stream).coerceAtLeast(1)
+                        val cur = am.getStreamVolume(stream).coerceIn(0, max)
+                        showCameraRing(progress = cur.toFloat() / max.toFloat(), autoHideMs = 1800L)
                     }
                 }
             }
@@ -161,12 +273,17 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
 
         val filter =
             IntentFilter().apply {
+                addAction(Intent.ACTION_BATTERY_CHANGED)
                 addAction(Intent.ACTION_POWER_CONNECTED)
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
                 addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
+                addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+                addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+                addAction(AudioManager.ACTION_HEADSET_PLUG)
+                addAction("android.media.VOLUME_CHANGED_ACTION")
             }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(systemReceiver, filter, RECEIVER_NOT_EXPORTED)
+            registerReceiver(systemReceiver, filter, RECEIVER_EXPORTED)
         } else {
             @Suppress("DEPRECATION")
             registerReceiver(systemReceiver, filter)
@@ -175,9 +292,7 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
         syncConfiguration()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Intentionally empty: accessibilityEventTypes="0"
-    }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
 
     override fun onInterrupt() = Unit
 
@@ -187,6 +302,7 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
         runCatching { unregisterReceiver(systemReceiver) }
         detachStatusBarZones()
         detachIslandImmediate()
+        detachCameraRing()
         unregisterMediaTracker()
         ioScope.cancel()
         super.onDestroy()
@@ -208,6 +324,18 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                     detachIslandImmediate()
                 }
             }
+
+            if (!LiteOverlayPrefs.isCameraRingEnabled(this)) {
+                lastChargingPct = -1
+                detachCameraRing()
+            } else if (LiteOverlayPrefs.isCameraRingOnCharge(this)) {
+                val bm = getSystemService(BatteryManager::class.java)
+                if (bm?.isCharging == true) {
+                    val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).coerceIn(0, 100)
+                    lastChargingPct = pct
+                    showCameraRing(progress = pct / 100f, autoHideMs = 0L)
+                }
+            }
         }
     }
 
@@ -215,14 +343,126 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
         mainHandler.post {
             showIslandPill(
                 title = "Essentials Lite",
-                subtitle = "Event-driven · 0% idle CPU",
+                subtitle = "${LiteOverlayPrefs.getIslandStyle(this).label} · ${LiteOverlayPrefs.getIslandWidthDp(this)}dp",
                 iconRes = R.drawable.rounded_bolt_24,
                 art = null,
                 isMedia = false,
-                autoHideMs = 3500L,
+                autoHideMs = configuredTransientHideMs(3500L),
             )
         }
     }
+
+    fun previewCameraRing() {
+        mainHandler.post {
+            cameraRingAnimator?.cancel()
+            showCameraRing(progress = 0.05f, autoHideMs = 3200L)
+            cameraRingAnimator =
+                ValueAnimator.ofFloat(0.05f, 1f).apply {
+                    duration = 1400L
+                    interpolator = DecelerateInterpolator()
+                    addUpdateListener { anim ->
+                        cameraRingView?.updateProgress(anim.animatedValue as Float)
+                    }
+                    start()
+                }
+        }
+    }
+
+    private fun configuredTransientHideMs(fallback: Long): Long {
+        val pref = LiteOverlayPrefs.getIslandAutoHideMs(this)
+        return if (pref <= 0L) fallback else pref
+    }
+
+    // =========================================================================
+    // Camera Ring Progress Bar (native Canvas.drawArc, detached when idle)
+    // =========================================================================
+
+    private fun showCameraRing(progress: Float, autoHideMs: Long) {
+        mainHandler.removeCallbacks(hideRingRunnable)
+        val diamPx = dp(LiteOverlayPrefs.getCameraRingDiameterDp(this))
+        val strokePx = dp(LiteOverlayPrefs.getCameraRingStrokeDp(this)).toFloat()
+        val yPx = dp(LiteOverlayPrefs.getCameraRingYOffsetDp(this))
+        val xPx = dp(LiteOverlayPrefs.getCameraRingXOffsetDp(this))
+        val ringColor = resolveCameraRingColor(progress)
+
+        val existing = cameraRingView
+        if (existing != null) {
+            existing.updateConfig(strokePx, ringColor, progress)
+            val lp = existing.layoutParams as? WindowManager.LayoutParams
+            if (lp != null) {
+                lp.width = diamPx
+                lp.height = diamPx
+                lp.x = xPx
+                lp.y = yPx
+                runCatching { windowManager.updateViewLayout(existing, lp) }
+            }
+        } else {
+            val view = CameraRingView(this, strokePx, ringColor, progress)
+            val lp =
+                WindowManager.LayoutParams(
+                    diamPx,
+                    diamPx,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT,
+                ).apply {
+                    gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                    x = xPx
+                    y = yPx
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+            runCatching {
+                windowManager.addView(view, lp)
+                cameraRingView = view
+            }
+        }
+
+        if (autoHideMs > 0L) {
+            mainHandler.postDelayed(hideRingRunnable, autoHideMs)
+        }
+    }
+
+    private fun detachCameraRing() {
+        mainHandler.removeCallbacks(hideRingRunnable)
+        cameraRingAnimator?.cancel()
+        cameraRingAnimator = null
+        cameraRingView?.let { v -> runCatching { windowManager.removeViewImmediate(v) } }
+        cameraRingView = null
+    }
+
+    private fun resolveCameraRingColor(progress: Float): Int =
+        when (LiteOverlayPrefs.getCameraRingColorMode(this)) {
+            CameraRingColorMode.PURE_WHITE -> Color.WHITE
+            CameraRingColorMode.BATTERY_TIERED ->
+                when {
+                    progress <= 0.20f -> Color.parseColor("#FF5252")
+                    progress <= 0.50f -> Color.parseColor("#FFB74D")
+                    else -> Color.parseColor("#69F0AE")
+                }
+            CameraRingColorMode.MONET_ACCENT -> monetAccentColor()
+        }
+
+    private fun monetAccentColor(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { ContextCompat.getColor(this, android.R.color.system_accent1_200) }
+                .getOrDefault(Color.parseColor("#A8C7FA"))
+        } else {
+            Color.parseColor("#A8C7FA")
+        }
+
+    private fun monetTonalSurfaceColor(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { ContextCompat.getColor(this, android.R.color.system_neutral1_900) }
+                .getOrDefault(Color.parseColor("#1E1F22"))
+        } else {
+            Color.parseColor("#1E1F22")
+        }
 
     // =========================================================================
     // Status Bar Left / Center / Right Tap Zones
@@ -277,7 +517,6 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                         ): Boolean {
                             val dy = e2.y - (e1?.y ?: e2.y)
                             if (dy > dp(12) && velocityY > 250f) {
-                                // Forward pull-down gesture so notification shade stays smooth
                                 if (zone == StatusBarZone.RIGHT) {
                                     performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
                                 } else {
@@ -335,21 +574,24 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
         when (action) {
             StatusBarAction.NONE -> Unit
             StatusBarAction.LOCK_SCREEN -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
-                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
             }
             StatusBarAction.SCREENSHOT -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
-                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT)
             }
             StatusBarAction.NOTIFICATIONS -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
             StatusBarAction.QUICK_SETTINGS -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
             StatusBarAction.RECENTS -> performGlobalAction(GLOBAL_ACTION_RECENTS)
+            StatusBarAction.HOME -> performGlobalAction(GLOBAL_ACTION_HOME)
+            StatusBarAction.BACK -> performGlobalAction(GLOBAL_ACTION_BACK)
+            StatusBarAction.POWER_DIALOG -> performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
             StatusBarAction.FLASHLIGHT -> toggleFlashlight()
             StatusBarAction.MEDIA_PLAY_PAUSE -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             StatusBarAction.MEDIA_NEXT -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+            StatusBarAction.MEDIA_PREV -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            StatusBarAction.VOLUME_UP -> adjustMediaVolume(AudioManager.ADJUST_RAISE)
+            StatusBarAction.VOLUME_DOWN -> adjustMediaVolume(AudioManager.ADJUST_LOWER)
+            StatusBarAction.CYCLE_SOUND_MODE -> cycleSoundMode()
             StatusBarAction.TOGGLE_MOBILE_DATA -> {
                 ioScope.launch {
                     val updated = MobileDataNetworkController.toggleMobileData(applicationContext)
@@ -362,7 +604,7 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                                 iconRes = R.drawable.rounded_mobiledata_arrows_24,
                                 art = null,
                                 isMedia = false,
-                                autoHideMs = 2000L,
+                                autoHideMs = configuredTransientHideMs(2000L),
                             )
                         }
                     }
@@ -379,18 +621,77 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                                 iconRes = R.drawable.rounded_mobiledata_arrows_24,
                                 art = null,
                                 isMedia = false,
-                                autoHideMs = 2000L,
+                                autoHideMs = configuredTransientHideMs(2000L),
                             )
                         }
                     }
                 }
             }
-            StatusBarAction.TOGGLE_DOZE -> {
+            StatusBarAction.TOGGLE_WIRELESS_ADB -> {
                 ioScope.launch {
-                    AudioPowerLabController.forceDeepDoze(applicationContext)
+                    val st = WirelessAdbController.toggle(applicationContext)
+                    WirelessAdbController.requestTileRefresh(applicationContext)
+                    if (LiteOverlayPrefs.isIslandEnabled(applicationContext)) {
+                        mainHandler.post {
+                            showIslandPill(
+                                title = if (st.enabled) "Wireless ADB ON" else "Wireless ADB OFF",
+                                subtitle = st.endpoint,
+                                iconRes = R.drawable.rounded_bolt_24,
+                                art = null,
+                                isMedia = false,
+                                autoHideMs = configuredTransientHideMs(2500L),
+                            )
+                        }
+                    }
                 }
             }
+            StatusBarAction.TOGGLE_AUTO_ROTATE -> {
+                val cur = runCatching { Settings.System.getInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0) }.getOrDefault(0)
+                val next = if (cur == 1) 0 else 1
+                runCatching { Settings.System.putInt(contentResolver, Settings.System.ACCELEROMETER_ROTATION, next) }
+                    .onFailure {
+                        ioScope.launch {
+                            ShellUtils.runCommand(applicationContext, "settings put system accelerometer_rotation $next", "Status bar")
+                        }
+                    }
+            }
+            StatusBarAction.TOGGLE_DARK_THEME -> {
+                ioScope.launch {
+                    val uiMode = getSystemService(UiModeManager::class.java)
+                    val currentlyDark = uiMode?.nightMode == UiModeManager.MODE_NIGHT_YES
+                    ShellUtils.runCommand(
+                        applicationContext,
+                        if (currentlyDark) "cmd uimode night no" else "cmd uimode night yes",
+                        "Status bar",
+                    )
+                }
+            }
+            StatusBarAction.TOGGLE_DOZE -> {
+                ioScope.launch { AudioPowerLabController.forceDeepDoze(applicationContext) }
+            }
+            StatusBarAction.LAUNCH_APP -> {
+                val pkg = LiteOverlayPrefs.getLaunchAppPackage(this, zone, gesture) ?: return
+                val launch = packageManager.getLaunchIntentForPackage(pkg) ?: return
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { startActivity(launch) }
+            }
         }
+    }
+
+    private fun adjustMediaVolume(direction: Int) {
+        val am = getSystemService(AudioManager::class.java) ?: return
+        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI)
+    }
+
+    private fun cycleSoundMode() {
+        val am = getSystemService(AudioManager::class.java) ?: return
+        val next =
+            when (am.ringerMode) {
+                AudioManager.RINGER_MODE_NORMAL -> AudioManager.RINGER_MODE_VIBRATE
+                AudioManager.RINGER_MODE_VIBRATE -> AudioManager.RINGER_MODE_SILENT
+                else -> AudioManager.RINGER_MODE_NORMAL
+            }
+        runCatching { am.ringerMode = next }
     }
 
     private fun toggleFlashlight() {
@@ -415,7 +716,7 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
     }
 
     // =========================================================================
-    // Event-Driven Native-View Dynamic Island (detached when idle)
+    // Event-Driven Native-View Dynamic Island (customizable looks & triggers)
     // =========================================================================
 
     private fun registerMediaTracker() {
@@ -468,13 +769,14 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
         if (title == lastMediaTitle && islandRoot != null && islandMediaActive) return
         lastMediaTitle = title
 
+        val mediaAutoHide = LiteOverlayPrefs.getIslandAutoHideMs(this)
         showIslandPill(
             title = title,
             subtitle = artist,
             iconRes = null,
             art = art,
             isMedia = true,
-            autoHideMs = 5500L,
+            autoHideMs = mediaAutoHide,
         )
     }
 
@@ -492,11 +794,23 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
         islandExpanded = false
         islandMediaActive = isMedia
 
+        val style = LiteOverlayPrefs.getIslandStyle(this)
+        val cornerPx = dp(LiteOverlayPrefs.getIslandCornerDp(this)).toFloat()
         val pillBg =
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(24).toFloat()
-                setColor(Color.BLACK)
+                cornerRadius = cornerPx
+                when (style) {
+                    IslandStyle.OLED_BLACK -> setColor(Color.BLACK)
+                    IslandStyle.OLED_MONET_BORDER -> {
+                        setColor(Color.BLACK)
+                        setStroke(dp(1), monetAccentColor())
+                    }
+                    IslandStyle.MATERIAL_TONAL -> {
+                        setColor(monetTonalSurfaceColor())
+                        setStroke(dp(1), monetAccentColor())
+                    }
+                }
             }
 
         val root =
@@ -521,7 +835,7 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                     setImageBitmap(art)
                 } else if (iconRes != null) {
                     setImageResource(iconRes)
-                    setColorFilter(Color.WHITE)
+                    setColorFilter(if (style == IslandStyle.OLED_BLACK) Color.WHITE else monetAccentColor())
                 } else {
                     setImageResource(R.drawable.rounded_bolt_24)
                     setColorFilter(Color.WHITE)
@@ -577,8 +891,10 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                             setOnClickListener {
                                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                                 sendMediaKey(keyCode)
-                                mainHandler.removeCallbacks(hideIslandRunnable)
-                                mainHandler.postDelayed(hideIslandRunnable, 4500L)
+                                if (autoHideMs > 0L) {
+                                    mainHandler.removeCallbacks(hideIslandRunnable)
+                                    mainHandler.postDelayed(hideIslandRunnable, 4500L)
+                                }
                             }
                         }
 
@@ -592,20 +908,39 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
 
         root.setOnClickListener {
             root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            if (controlsRow != null) {
-                islandExpanded = !islandExpanded
-                controlsRow.visibility = if (islandExpanded) View.VISIBLE else View.GONE
-                mainHandler.removeCallbacks(hideIslandRunnable)
-                mainHandler.postDelayed(hideIslandRunnable, if (islandExpanded) 6000L else 3000L)
-            } else {
-                hideIslandAnimated()
+            when (LiteOverlayPrefs.getIslandTapBehavior(this)) {
+                IslandTapBehavior.EXPAND_CONTROLS -> {
+                    if (controlsRow != null) {
+                        islandExpanded = !islandExpanded
+                        controlsRow.visibility = if (islandExpanded) View.VISIBLE else View.GONE
+                        if (autoHideMs > 0L) {
+                            mainHandler.removeCallbacks(hideIslandRunnable)
+                            mainHandler.postDelayed(hideIslandRunnable, if (islandExpanded) 6000L else 3000L)
+                        }
+                    } else {
+                        hideIslandAnimated()
+                    }
+                }
+                IslandTapBehavior.OPEN_APP -> {
+                    val pkg = activeMediaController?.packageName
+                    if (pkg != null) {
+                        packageManager.getLaunchIntentForPackage(pkg)?.let { intent ->
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            runCatching { startActivity(intent) }
+                        }
+                    }
+                    hideIslandAnimated()
+                }
+                IslandTapBehavior.PLAY_PAUSE -> sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                IslandTapBehavior.DISMISS -> hideIslandAnimated()
             }
         }
 
-        val maxWidth = (resources.displayMetrics.widthPixels * 0.72f).toInt().coerceAtMost(dp(296))
+        val requestedW = dp(LiteOverlayPrefs.getIslandWidthDp(this))
+        val maxScreenW = (resources.displayMetrics.widthPixels * 0.90f).toInt()
         val lp =
             WindowManager.LayoutParams(
-                maxWidth,
+                requestedW.coerceAtMost(maxScreenW),
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
@@ -614,7 +949,8 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
                 PixelFormat.TRANSLUCENT,
             ).apply {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = dp(6)
+                x = dp(LiteOverlayPrefs.getIslandXOffsetDp(this@LiteOverlayAccessibilityService))
+                y = dp(LiteOverlayPrefs.getIslandYOffsetDp(this@LiteOverlayAccessibilityService))
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -702,5 +1038,56 @@ class LiteOverlayAccessibilityService : AccessibilityService() {
             svc.showPreviewPill()
             return true
         }
+
+        fun previewRingIfRunning(): Boolean {
+            val svc = instanceRef?.get() ?: return false
+            svc.previewCameraRing()
+            return true
+        }
+    }
+}
+
+private class CameraRingView(
+    context: Context,
+    private var strokePx: Float,
+    private var arcColor: Int,
+    private var progress: Float,
+) : View(context) {
+    private val rect = RectF()
+    private val trackPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = Color.parseColor("#33FFFFFF")
+            strokeWidth = strokePx
+        }
+    private val arcPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            color = arcColor
+            strokeWidth = strokePx
+        }
+
+    fun updateProgress(value: Float) {
+        progress = value.coerceIn(0f, 1f)
+        invalidate()
+    }
+
+    fun updateConfig(stroke: Float, color: Int, value: Float) {
+        strokePx = stroke
+        arcColor = color
+        progress = value.coerceIn(0f, 1f)
+        trackPaint.strokeWidth = strokePx
+        arcPaint.strokeWidth = strokePx
+        arcPaint.color = arcColor
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val inset = strokePx / 2f + 1f
+        rect.set(inset, inset, width - inset, height - inset)
+        canvas.drawOval(rect, trackPaint)
+        canvas.drawArc(rect, -90f, 360f * progress, false, arcPaint)
     }
 }
